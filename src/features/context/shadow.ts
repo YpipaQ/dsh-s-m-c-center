@@ -40,6 +40,7 @@ import { renderSkillContent } from '@deepseek-ai/dsh-skill'
 import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
 import type { SkillsManager } from '../skills/index.ts'
 import { INDEX_NAME, buildIndexSkill, catalogEntriesOf } from '../skills/catalog.ts'
+import { loadDshCatalog, mergeCatalog } from './catalog-source.ts'
 import { readSelection } from './engine.ts'
 import { loadNativeSkill } from './native-skills.ts'
 import type { AgentLike } from './tools.ts'
@@ -365,7 +366,7 @@ export function catalogEntriesFor(agent: AgentLike, skills: SkillsManager): Cata
  * replaces our frame, and never throws into the step: a catalog hiccup must
  * not fail the turn, so everything is wrapped.
  */
-export function attachSmcCatalog(ctx: Pick<Context, 'on'>, skills: SkillsManager): void {
+export function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>, skills: SkillsManager): void {
   // `ctx.on` is generic over `keyof Events`, so a hand-written
   // `{ on(event: string, ...) }` shape stops being assignable the moment
   // cordis tightens that overload (it did, 4.0.2 -> 4.2.0). This single cast
@@ -384,12 +385,21 @@ export function attachSmcCatalog(ctx: Pick<Context, 'on'>, skills: SkillsManager
     try {
       const messages = (decision.messages ?? []) as readonly { id: string; source?: { kind?: string } }[]
       const history = smcCatalogHistory(agent)
-      const nextMessages = nextCatalogDecision(messages, catalogEntriesFor(agent, skills), history)
+      const workspace = agent?.session?.header?.cwd
+      // dsh's own set is the base: it is what the `skill` tool can serve, and
+      // since 0.2.3-alpha.3 dsh publishes it whether or not we shadow the tool.
+      // Publishing a narrower list here would claim to replace that complete
+      // catalog with a subset — which is exactly what made six skills visible
+      // and unloadable before. Falling back to ours keeps a broken registry
+      // from erasing the frame the model already has.
+      const fromDsh = await loadDshCatalog(ctx, { cwd: workspace, scope: agent })
+      const ours = catalogEntriesFor(agent, skills)
+      const entries = fromDsh === undefined ? ours : mergeCatalog(fromDsh, ours)
+      const nextMessages = nextCatalogDecision(messages, entries, history)
       if (nextMessages === undefined) return decision
       return { ...decision, messages: nextMessages }
     } catch {
-      // The native catalog is dark under the shadow tool; a failed publish
-      // must not become a failed turn. The next step retries.
+      // A catalog hiccup must not become a failed turn; the next step retries.
       return decision
     }
   })

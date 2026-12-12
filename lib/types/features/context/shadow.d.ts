@@ -130,5 +130,5 @@ export declare function catalogEntriesFor(agent: AgentLike, skills: SkillsManage
  * replaces our frame, and never throws into the step: a catalog hiccup must
  * not fail the turn, so everything is wrapped.
  */
-export declare function attachSmcCatalog(ctx: Pick<Context, 'on'>, skills: SkillsManager): void;
+export declare function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>, skills: SkillsManager): void;
 //# sourceMappingURL=shadow.d.ts.map
