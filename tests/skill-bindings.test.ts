@@ -21,7 +21,7 @@ import SkillRegistry from '@deepseek-ai/dsh-skill'
 import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
 import {
   applyToAgent, buildSkillQueryTool, buildSkillSelectTool, SkillBindings, withoutMissing,
-  WITHHELD_DESCRIPTION, writeSelection,
+  writeSelection,
 } from '../src/features/context/index.ts'
 
 import type { AgentLike } from '../src/features/context/index.ts'
@@ -248,12 +248,10 @@ describe('applyToAgent selection source', () => {
 
     await applyToAgent(spyManager(), spyBindings(captured), agent)
 
-    // 'planned' is an own skill this conversation did not pick, so it is
-    // published as a same-name placeholder rather than left to dsh's global
-    // layer — that is what makes the switch control visibility.
-    expect(captured[0].map((r) => r.name)).toEqual(['from-file', INDEX_NAME, 'planned'])
-    const placeholder = captured[0].find((r) => r.name === 'planned')
-    expect(placeholder?.description).toBe(WITHHELD_DESCRIPTION)
+    // Only what the conversation picked is registered. An unpicked own skill
+    // gets no entry at all — the switch works by leaving it out of the
+    // catalog frame, not by shadowing it in the registry.
+    expect(captured[0].map((r) => r.name)).toEqual(['from-file', INDEX_NAME])
     rmSync(workspace, { recursive: true, force: true })
   })
 
@@ -389,9 +387,7 @@ describe('catalog index skill', () => {
 
     // Nothing selected → the index is the only thing published, which is what
     // makes the catalog non-empty for a conversation that has picked nothing.
-    // The index plus one placeholder per unpicked own skill: nothing else is
-    // visible, but every withheld name still explains itself if loaded.
-    expect(captured[0].map((r) => r.name)).toEqual([INDEX_NAME, 'planned'])
+    expect(captured[0].map((r) => r.name)).toEqual([INDEX_NAME])
   })
 
   it('carries the whole list with both state bits, in the catalog\'s own shape', async () => {
@@ -435,20 +431,18 @@ describe('catalog index skill', () => {
   })
 })
 /**
- * Withheld skills are shadowed, not deleted.
+ * An unpicked skill is simply absent — never registered under a stand-in.
  *
- * This plugin cannot remove a linked copy from dsh's global layer. What it can
- * do is register a nearer same-name entry in the conversation's own layer, and
- * dsh lets the nearest layer win a duplicate name outright. So an unpicked
- * skill is published as a placeholder whose body says "not enabled here".
- *
- * The tolerance matters as much as the shadow: if the name already lives in
- * the target layer, `register` throws, and rethrowing would take the whole
- * apply down — the conversation would lose its picked skills too. Only
- * placeholder registrations are allowed to fail that way.
+ * Registering a same-name placeholder to shadow the linked copy in dsh's
+ * global layer was tried and removed. It could not be seen in the catalog it
+ * was meant to fix (the frame already drops unpicked names), and because the
+ * placeholder shares its name with the real skill, turning the switch on left
+ * the published name set unchanged: the apply then short-circuited as a no-op
+ * and the placeholder outlived the toggle. "On means listed, off means
+ * absent" needs no second entry to say it.
  */
-describe('withheld skills are shadowed', () => {
-  it('publishes a placeholder for every unpicked own skill', async () => {
+describe('an unpicked skill has no registration', () => {
+  it('publishes the picked skill and the index, nothing else', async () => {
     const captured: SkillRegistration[][] = []
     const agent = { id: 'session-1' } as unknown as AgentLike
 
@@ -456,28 +450,17 @@ describe('withheld skills are shadowed', () => {
       sessionId: 'session-1', selected: ['planned'], updatedAt: '',
     })
 
-    const names = captured[0].map((r) => r.name)
-    // 'planned' is picked so it publishes its real body; the other own skill
-    // is withheld and must still appear, as a placeholder.
-    expect(names).toContain('planned')
-    expect(names).toContain(INDEX_NAME)
-    const withheld = captured[0].filter((r) => r.description === WITHHELD_DESCRIPTION)
-    for (const row of withheld) {
-      expect(row.content).toContain(row.name)
-    }
+    expect(captured[0].map((r) => r.name)).toEqual(['planned', INDEX_NAME])
   })
 
-  it('never publishes a placeholder for a name it also publishes in full', () => {
-    // A placeholder that duplicated a real registration would be a second entry
-    // for one name; `withPlaceholders` skips names already staged.
+  it('never stages two entries for one name', async () => {
     const agent = { id: 'session-1' } as unknown as AgentLike
     const captured: SkillRegistration[][] = []
-    return applyToAgent(spyManager(), spyBindings(captured), agent, {
+    await applyToAgent(spyManager(), spyBindings(captured), agent, {
       sessionId: 'session-1', selected: ['from-file'], updatedAt: '',
-    }).then(() => {
-      const byName = new Map<string, number>()
-      for (const row of captured[0]) byName.set(row.name, (byName.get(row.name) ?? 0) + 1)
-      for (const [, count] of byName) expect(count).toBe(1)
     })
+    const byName = new Map<string, number>()
+    for (const row of captured[0]) byName.set(row.name, (byName.get(row.name) ?? 0) + 1)
+    for (const [, count] of byName) expect(count).toBe(1)
   })
 })

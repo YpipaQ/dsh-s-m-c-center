@@ -20,14 +20,6 @@
  */
 /** Which of the three groups a name belongs to. */
 export type SkillGroupKind = 'native' | 'virtual' | 'external';
-/**
- * Catalog text of a placeholder — the same-name shadow of a withheld skill.
- *
- * It doubles as identity: the registration loop treats a failure carrying this
- * description as expected, because it means the name already lives in the
- * layer we are registering into, and re-throws anything else.
- */
-export declare const WITHHELD_DESCRIPTION = "\u672C\u4F1A\u8BDD\u672A\u542F\u7528\uFF08\u5728\u300C\u4F1A\u8BDD\u6280\u80FD\u300D\u4E2D\u5F00\u542F\uFF09";
 /** The names this manager owns, split the way the switch needs them. */
 export interface SkillClassification {
     /** Adopted skills by name — the only group the switch governs. */
