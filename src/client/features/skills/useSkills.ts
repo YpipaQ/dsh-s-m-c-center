@@ -6,7 +6,9 @@
  * the action callbacks; it never touches the API client or the raw fetch shape.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { ScannedSkill, SkillGroup, SkillSummary, StoreStatus } from '../../../shared/protocol/index.ts'
+import type {
+  ProvidedSkill, ScannedSkill, SkillGroup, SkillSummary, StoreStatus,
+} from '../../../shared/protocol/index.ts'
 import { api } from '../../shared/useApi.ts'
 import { useAsyncList } from '../../shared/useAsyncList.ts'
 import { errorText, format, normalizeQuery } from '../../shared/format.ts'
@@ -56,6 +58,13 @@ export interface UseSkillsResult {
   total: number
   /** User-level native skills still at their original location. */
   userUnmanaged: number
+  /**
+   * Skills dsh itself provides, for the read-only list.
+   *
+   * Empty on failure: a missing registry must not look like an error banner on
+   * a panel whose real subject is the managed list.
+   */
+  provided: ProvidedSkill[]
   reload: () => void
 
   // toolbar filters
@@ -119,6 +128,14 @@ export function useSkills(options: UseSkillsOptions): UseSkillsResult {
 
   const list = useAsyncList<SkillSummary>(
     () => api.listSkills(cwd),
+    [cwd, refreshKey],
+  )
+
+  // Read-only: what dsh itself provides. Fetched alongside the managed list so
+  // one refresh updates both, and kept separate because these rows have no
+  // operations at all — they are there to be seen, not acted on.
+  const providedList = useAsyncList<ProvidedSkill>(
+    () => api.listProvidedSkills(cwd),
     [cwd, refreshKey],
   )
 
@@ -313,6 +330,7 @@ export function useSkills(options: UseSkillsOptions): UseSkillsResult {
     groups,
     total: list.items.length,
     userUnmanaged,
+    provided: providedList.items,
     reload: reloadAll,
     query, setQuery,
     busyPath, message,

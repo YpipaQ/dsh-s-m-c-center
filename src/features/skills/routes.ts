@@ -13,7 +13,7 @@ import { SMC_API } from '../../shared/protocol/index.ts'
 import {
   badRequest, bodyText, handle, notFound, ok, queryParam, writeJson,
 } from '../../shared/http.ts'
-import type { SkillSource } from '../../shared/protocol/index.ts'
+import type { ProvidedSkill, SkillSource } from '../../shared/protocol/index.ts'
 import type { SkillsManager } from './manager.ts'
 
 /** The four roots a client may send when adopting a skill. */
@@ -24,8 +24,26 @@ function asSource(value: string): SkillSource {
   return (SOURCES as readonly string[]).includes(value) ? value as SkillSource : 'user-dsh'
 }
 
+/**
+ * What the route table needs beyond the manager, injected rather than imported.
+ *
+ * The provided-skill list lives in dsh's registry, which only the composition
+ * root can reach (`ctx.get('skills')`). Passing it in keeps this module free of
+ * a `Context` dependency and keeps the route table testable on its own.
+ */
+export interface SkillsRouteDeps {
+  skills: SkillsManager
+  /**
+   * Skills dsh itself provides, for the panel's read-only list.
+   * `undefined` when the registry is unavailable — the route then reports an
+   * empty list rather than failing.
+   */
+  providedSkills?: (cwd: string) => Promise<ProvidedSkill[] | undefined>
+}
+
 /** Build the skills route table. */
-export function skillsRoutes(skills: SkillsManager): WebRoute[] {
+export function skillsRoutes(deps: SkillsRouteDeps): WebRoute[] {
+  const { skills } = deps
   return [
     handle('GET', SMC_API.skills, async (_req, res, _body, url) => {
       writeJson(res, 200, ok({ items: skills.listSkills(queryParam(url, 'cwd')) }))
@@ -153,6 +171,16 @@ export function skillsRoutes(skills: SkillsManager): WebRoute[] {
     // a rollback gave them to their original locations.
     handle('POST', SMC_API.skillRemigrate, async (_req, res) => {
       writeJson(res, 200, ok({ result: skills.reMigrate() }))
+    }),
+
+    // Read-only: what dsh itself provides, minus the names this manager owns.
+    // Those appear as their own rows; listing them twice would suggest two
+    // different things under one name.
+    handle('GET', SMC_API.skillProvided, async (_req, res, _body, url) => {
+      const cwd = queryParam(url, 'cwd') ?? ''
+      const provided = await deps.providedSkills?.(cwd) ?? []
+      const owned = new Set(skills.listSkills(cwd).map((row) => row.name))
+      writeJson(res, 200, ok({ items: provided.filter((item) => !owned.has(item.name)) }))
     }),
   ]
 }

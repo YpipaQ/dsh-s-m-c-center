@@ -27,7 +27,7 @@ export type {
     renderSmcCatalog, smcCatalogHistory, smcDigest,
   } from './shadow.ts'
   export type { CatalogEntry, CatalogHistory, SmcCatalogSource } from './shadow.ts'
-  export { loadDshCatalog, loadNativeSkill } from './native-skills.ts'
+  export { loadDshCatalog, loadNativeSkill, loadProvidedSkills } from './native-skills.ts'
   export type { JsonValue, NativeSkillBody } from './native-skills.ts'
   export { contextRoutes } from './routes.ts'
   export type { ContextRouteDeps } from './routes.ts'

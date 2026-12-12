@@ -34,6 +34,7 @@ import { migrateStoreRoot } from './features/skills/store-migration.ts'
 import { invalidateAnnouncement, renderAnnouncement } from './features/announce/index.ts'
 import { migrateSettingsIntoStore, readSettings, writeSettings } from './features/settings/index.ts'
 import { makeRoutes } from './routes.ts'
+import { loadProvidedSkills } from './features/context/index.ts'
 import {
   Config, DEFAULT_ANNOUNCE, DEFAULT_ENABLED, SECTION_ORDER, SMC_GUIDANCE, SMC_NAMESPACE,
   workspaceCwd,
@@ -197,6 +198,10 @@ attachSmcCatalog(ctx, skills)
       return liveAgents
     },
     applyToAgent: (agent, selection) => applyToAgent(skills, bindings, agent, selection),
+    // The panel's read-only "provided by dsh" list. Reaching the registry needs
+    // this plugin's context, so the lookup is supplied here rather than inside
+    // the skills feature.
+    providedSkills: (cwd) => loadProvidedSkills(ctx, { cwd }),
     readOwnSettings: () => readSettings(),
     writeOwnSettings: (next) => {
       writeSettings(next)

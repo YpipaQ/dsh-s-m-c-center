@@ -6,7 +6,7 @@
  * route can produce — an HTTP status, or a 200 carrying `{ ok: false, error }`
  * — surface the same way, and a failure never arrives as a silent `undefined`.
  */
-import type { CliRegistryEntry, CliStateDetail, CliSubcommands, CliSummary, ImportItem, ManagerSettings, McpServerConfig, McpServerSummary, ScannedSkill, SkillDetail, SkillSummary, StoreOperation, StoreStatus, VerifyResult } from '../../shared/protocol/index.ts';
+import type { CliRegistryEntry, CliStateDetail, CliSubcommands, CliSummary, ImportItem, ManagerSettings, McpServerConfig, McpServerSummary, ProvidedSkill, ScannedSkill, SkillDetail, SkillSummary, StoreOperation, StoreStatus, VerifyResult } from '../../shared/protocol/index.ts';
 /** Raised for any route call that did not come back as `ok`. */
 export declare class SkillsMcpApiError extends Error {
     constructor(message: string);
@@ -14,6 +14,13 @@ export declare class SkillsMcpApiError extends Error {
 /** The browser half's only data entry point. */
 export declare class SkillsMcpApi {
     listSkills(cwd: string): Promise<SkillSummary[]>;
+    /**
+     * Skills dsh itself provides, minus the names this manager owns.
+     *
+     * Read-only by construction: there is no matching write call, because these
+     * bodies live in npm packages and this plugin has no business touching them.
+     */
+    listProvidedSkills(cwd: string): Promise<ProvidedSkill[]>;
     readSkill(path: string): Promise<SkillDetail>;
     /** Native → stored: canonical copy into the store, link back in place. */
     migrateSkill(path: string, kind: 'bundle' | 'file', source: SkillSummary['source']): Promise<string>;

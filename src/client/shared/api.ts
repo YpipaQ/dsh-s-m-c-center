@@ -11,7 +11,7 @@ import { SMC_API } from '../../shared/protocol/index.ts'
 import type {
   CliRegistryEntry, CliStateDetail, CliSubcommands, CliSummary,
   ImportItem, ManagerSettings, McpServerConfig, McpServerSummary,
-  ScannedSkill, SkillDetail, SkillSummary, StoreOperation,
+  ProvidedSkill, ScannedSkill, SkillDetail, SkillSummary, StoreOperation,
   StoreStatus, VerifyResult,
 } from '../../shared/protocol/index.ts'
 
@@ -69,6 +69,17 @@ export class SkillsMcpApi {
 
   async listSkills(cwd: string): Promise<SkillSummary[]> {
     const body = await call<{ items: SkillSummary[] }>('GET', withCwd(SMC_API.skills, cwd))
+    return body.items
+  }
+
+  /**
+   * Skills dsh itself provides, minus the names this manager owns.
+   *
+   * Read-only by construction: there is no matching write call, because these
+   * bodies live in npm packages and this plugin has no business touching them.
+   */
+  async listProvidedSkills(cwd: string): Promise<ProvidedSkill[]> {
+    const body = await call<{ items: ProvidedSkill[] }>('GET', withCwd(SMC_API.skillProvided, cwd))
     return body.items
   }
 

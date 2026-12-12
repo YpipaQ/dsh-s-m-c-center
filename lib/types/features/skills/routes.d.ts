@@ -8,7 +8,24 @@
  * @module
  */
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver';
+import type { ProvidedSkill } from '../../shared/protocol/index.ts';
 import type { SkillsManager } from './manager.ts';
+/**
+ * What the route table needs beyond the manager, injected rather than imported.
+ *
+ * The provided-skill list lives in dsh's registry, which only the composition
+ * root can reach (`ctx.get('skills')`). Passing it in keeps this module free of
+ * a `Context` dependency and keeps the route table testable on its own.
+ */
+export interface SkillsRouteDeps {
+    skills: SkillsManager;
+    /**
+     * Skills dsh itself provides, for the panel's read-only list.
+     * `undefined` when the registry is unavailable — the route then reports an
+     * empty list rather than failing.
+     */
+    providedSkills?: (cwd: string) => Promise<ProvidedSkill[] | undefined>;
+}
 /** Build the skills route table. */
-export declare function skillsRoutes(skills: SkillsManager): WebRoute[];
+export declare function skillsRoutes(deps: SkillsRouteDeps): WebRoute[];
 //# sourceMappingURL=routes.d.ts.map

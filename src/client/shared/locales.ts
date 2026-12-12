@@ -69,6 +69,9 @@ export type SkillsMcpKey =
   | 'groupNative'
   | 'groupStored'
   | 'groupRegistered'
+  | 'groupProvided'
+  | 'providedHint'
+  | 'providedNotModel'
   | 'registerSkill'
   | 'refreshRegistry'
   | 'registerSelected'
@@ -314,6 +317,9 @@ export const zh: Record<SkillsMcpKey, string> = {
   groupNative: '原生',
   groupStored: '储存库',
   groupRegistered: '已登记',
+  groupProvided: '原生技能（dsh 自带）',
+  providedHint: '由 dsh 自身提供，正文在安装包里，不归本插件管理：不能联接、迁移或删除，始终可供模型加载。',
+  providedNotModel: '不对模型开放',
   registerSkill: '登记外部技能（正本留在原地，仅写入登记表）',
   refreshRegistry: '溯源刷新',
   registerSelected: '登记选中 ({n})',
@@ -555,6 +561,9 @@ export const en: Record<SkillsMcpKey, string> = {
   groupNative: 'Native',
   groupStored: 'Stored',
   groupRegistered: 'Registered',
+  groupProvided: 'Native skills (shipped with dsh)',
+  providedHint: 'Provided by dsh itself, bodies inside its packages. Not managed here: no linking, migration or deletion, and always available to the model.',
+  providedNotModel: 'not offered to the model',
   registerSkill: 'Register external skills (copies stay put; only the ledger is written)',
   refreshRegistry: 'Refresh traceability',
   registerSelected: 'Register selected ({n})',

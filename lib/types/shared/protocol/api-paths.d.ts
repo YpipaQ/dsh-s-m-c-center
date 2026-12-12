@@ -26,6 +26,8 @@ export declare const SMC_API: {
     readonly skillUnregister: "/api/dsh-s-m-c-center/skills/unregister";
     /** Traceability pass: check every registry entry's path still exists. */
     readonly skillRefresh: "/api/dsh-s-m-c-center/skills/refresh";
+    /** Read-only: the skills dsh itself provides (not managed here). */
+    readonly skillProvided: "/api/dsh-s-m-c-center/skills/provided";
     /** Move a native skill into the store (canonical copy + back-link). */
     readonly skillMigrate: "/api/dsh-s-m-c-center/skills/migrate";
     /** Undo a migration: remove the link, restore the origin, drop the entry. */

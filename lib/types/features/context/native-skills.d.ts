@@ -23,6 +23,7 @@
  * so a missing registry never breaks plugin apply.
  * @module
  */
+import type { ProvidedSkill } from '../../shared/protocol/index.ts';
 import type { CatalogEntry } from './shadow.ts';
 /** A JSON value, the only thing that can cross a tool's output schema. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | {
@@ -102,5 +103,20 @@ export declare function loadNativeSkill(ctx: ServiceLookup, name: string, option
  * @returns model-invocable entries, or undefined when unavailable.
  */
 export declare function loadDshCatalog(ctx: ServiceLookup, options?: SkillLookup): Promise<CatalogEntry[] | undefined>;
+/**
+ * Every skill dsh provides, including the ones it keeps away from models.
+ *
+ * Separate from {@link loadDshCatalog}, which must stay model-facing because it
+ * feeds the published catalog. This one feeds the panel's read-only list, where
+ * hiding a non-model skill would just look like it does not exist.
+ *
+ * The caller is expected to subtract the names this manager already owns: a
+ * linked skill also appears in dsh's view, and listing it twice would suggest
+ * two different things with one name.
+ * @param ctx - plugin context; `skills` is read lazily.
+ * @param options - workspace, scope and cancellation for discovery.
+ * @returns provider rows, or undefined when the registry cannot be read.
+ */
+export declare function loadProvidedSkills(ctx: ServiceLookup, options?: SkillLookup): Promise<ProvidedSkill[] | undefined>;
 export {};
 //# sourceMappingURL=native-skills.d.ts.map

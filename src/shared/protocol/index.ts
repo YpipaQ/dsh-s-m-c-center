@@ -12,7 +12,7 @@
  */
 
 export type {
-  ImportItem, LinkRecord, RegistryEntry, ScannedSkill, SkillDetail, SkillGroup,
+  ImportItem, LinkRecord, ProvidedSkill, RegistryEntry, ScannedSkill, SkillDetail, SkillGroup,
   SkillLevel, SkillLinks, SkillSource, SkillSummary, SkillsRegistry, StoreEntry,
   StoreFailure, StoreIndex, StoreOperation, StoreStatus, VerifyResult,
 } from './skills.ts'

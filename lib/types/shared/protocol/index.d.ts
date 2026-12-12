@@ -10,7 +10,7 @@
  * single exception of {@link SMC_API}, which is a plain frozen object of strings.
  * @module
  */
-export type { ImportItem, LinkRecord, RegistryEntry, ScannedSkill, SkillDetail, SkillGroup, SkillLevel, SkillLinks, SkillSource, SkillSummary, SkillsRegistry, StoreEntry, StoreFailure, StoreIndex, StoreOperation, StoreStatus, VerifyResult, } from './skills.ts';
+export type { ImportItem, LinkRecord, ProvidedSkill, RegistryEntry, ScannedSkill, SkillDetail, SkillGroup, SkillLevel, SkillLinks, SkillSource, SkillSummary, SkillsRegistry, StoreEntry, StoreFailure, StoreIndex, StoreOperation, StoreStatus, VerifyResult, } from './skills.ts';
 export type { McpArchive, McpConnectionStatus, McpServerConfig, McpServerSummary, McpTransport, } from './mcp.ts';
 export type { CliRegistryEntry, CliSource, CliStateDetail, CliSubcommands, CliSummary, NormalizedCliEntry, } from './cli.ts';
 export type { ManagerSettings } from './settings.ts';

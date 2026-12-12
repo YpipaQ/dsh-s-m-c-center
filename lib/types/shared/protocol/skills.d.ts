@@ -16,6 +16,25 @@ export type SkillLevel = 'project' | 'user';
  * (Group 4 — the links themselves — is a property of the rows above: `linked`.)
  */
 export type SkillGroup = 'native' | 'stored' | 'registered';
+/**
+ * One skill dsh itself provides, shown read-only.
+ *
+ * These are not rows of {@link SkillSummary}: they have no path under any of
+ * the four roots, so they cannot be linked, migrated, registered or deleted.
+ * They exist only so the panel can answer "what else can the model load?" —
+ * the loader has always served them (see `features/context/native-skills.ts`),
+ * and a reader had no way to see that.
+ */
+export interface ProvidedSkill {
+    /** Kebab-case name the model calls it by. */
+    name: string;
+    /** Routing description from the provider. */
+    description: string;
+    /** Which provider owns the body, for the row's subtitle. */
+    provider: string;
+    /** False when dsh keeps it away from models (still listed, marked). */
+    modelInvocable: boolean;
+}
 /** One row of the skills list. */
 export interface SkillSummary {
     /** Skill name, from SKILL.md frontmatter. */

@@ -56,6 +56,7 @@ export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
       <Toolbar skills={skills} t={t} />
       <Messages skills={skills} />
       <SkillList skills={skills} t={t} />
+      <ProvidedSection skills={skills} t={t} />
       <RegisterSection skills={skills} t={t} />
     </div>
   )
@@ -152,6 +153,42 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
 }
 
 /** Pick-a-directory flow for registering external skills (copies stay put). */
+/**
+ * What dsh itself provides, listed for reference only.
+ *
+ * These rows deliberately have **no buttons**: the bodies live inside dsh's own
+ * packages, so linking, migrating or deleting them is not a thing this plugin
+ * could honestly offer. They are here because the loader has always served
+ * them and a reader had no way to see that — the panel used to show only what
+ * it manages, which reads as "these are all the skills there are".
+ * @param props.skills - the tab controller; only `provided` is used.
+ * @param props.t - translator.
+ */
+function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
+  const rows = skills.provided
+  if (rows.length === 0) return null
+  return (
+    <>
+      <div className={css.groupH}>{t('groupProvided')} ({rows.length})</div>
+      <div className={css.desc}>{t('providedHint')}</div>
+      {rows.map((row) => (
+        <div key={row.name} className={css.row}>
+          <div className={css.rowHead}>
+            <div className={css.name}>
+              <span className={css.nameText}>{row.name}</span>
+              {!row.modelInvocable && <Badge>{t('providedNotModel')}</Badge>}
+            </div>
+          </div>
+          <div className={css.desc}>
+            {row.description}
+            {row.provider !== '' ? ` — ${row.provider}` : ''}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
   const scan = skills.scan
   return (

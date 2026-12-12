@@ -1,4 +1,4 @@
-import type { ScannedSkill, SkillSummary, StoreStatus } from '../../../shared/protocol/index.ts';
+import type { ProvidedSkill, ScannedSkill, SkillSummary, StoreStatus } from '../../../shared/protocol/index.ts';
 import type { Translate } from '../../shared/locales.ts';
 /** Scan/register sub-panel state. */
 export interface ScanState {
@@ -45,6 +45,13 @@ export interface UseSkillsResult {
     total: number;
     /** User-level native skills still at their original location. */
     userUnmanaged: number;
+    /**
+     * Skills dsh itself provides, for the read-only list.
+     *
+     * Empty on failure: a missing registry must not look like an error banner on
+     * a panel whose real subject is the managed list.
+     */
+    provided: ProvidedSkill[];
     reload: () => void;
     query: string;
     setQuery: (v: string) => void;

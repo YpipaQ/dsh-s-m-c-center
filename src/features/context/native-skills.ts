@@ -24,6 +24,7 @@
  * @module
  */
 
+import type { ProvidedSkill } from '../../shared/protocol/index.ts'
 import type { CatalogEntry } from './shadow.ts'
 
 /** A JSON value, the only thing that can cross a tool's output schema. */
@@ -154,6 +155,39 @@ export async function loadDshCatalog(
     return snapshot.skills
       .filter((skill) => skill.invocation.modelInvocable === true)
       .map((skill) => ({ name: skill.name, description: skill.description }))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Every skill dsh provides, including the ones it keeps away from models.
+ *
+ * Separate from {@link loadDshCatalog}, which must stay model-facing because it
+ * feeds the published catalog. This one feeds the panel's read-only list, where
+ * hiding a non-model skill would just look like it does not exist.
+ *
+ * The caller is expected to subtract the names this manager already owns: a
+ * linked skill also appears in dsh's view, and listing it twice would suggest
+ * two different things with one name.
+ * @param ctx - plugin context; `skills` is read lazily.
+ * @param options - workspace, scope and cancellation for discovery.
+ * @returns provider rows, or undefined when the registry cannot be read.
+ */
+export async function loadProvidedSkills(
+  ctx: ServiceLookup,
+  options: SkillLookup = {},
+): Promise<ProvidedSkill[] | undefined> {
+  const registry = registryOf(ctx)
+  if (registry === undefined) return undefined
+  try {
+    const snapshot = await registry.snapshot(options)
+    return snapshot.skills.map((skill) => ({
+      name: skill.name,
+      description: skill.description,
+      provider: (skill as { provider?: string }).provider ?? '',
+      modelInvocable: skill.invocation.modelInvocable === true,
+    }))
   } catch {
     return undefined
   }

@@ -11,7 +11,7 @@
  * @module
  */
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver';
-import type { ManagerSettings } from './shared/protocol/index.ts';
+import type { ManagerSettings, ProvidedSkill } from './shared/protocol/index.ts';
 import type { SkillsManager } from './features/skills/index.ts';
 import type { McpManager } from './features/mcp/index.ts';
 import type { CliManager } from './features/cli/index.ts';
@@ -34,6 +34,13 @@ export interface RoutesDeps {
      * *that* set rather than the one still in the file.
      */
     applyToAgent?: (agent: AgentLike, selection: ContextSelection) => Promise<ApplyOutcome>;
+    /**
+     * Skills dsh itself provides, for the panel's read-only list.
+     *
+     * Supplied by the composition root because reaching dsh's registry needs a
+     * `Context`, which this assembly layer deliberately does not hold.
+     */
+    providedSkills?: (cwd: string) => Promise<ProvidedSkill[] | undefined>;
     /** Read the plugin's own persisted settings ($STORE_ROOT/settings.json). */
     readOwnSettings: () => ManagerSettings;
     /** Persist new settings, then re-apply surfaces; returns what landed. */
