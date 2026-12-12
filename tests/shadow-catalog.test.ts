@@ -135,9 +135,31 @@ describe('nextCatalogDecision', () => {
     expect(source?.entries.map((entry) => entry.name)).toEqual(['other', 'smc-skill-index'])
   })
 
-  it('ignores dsh catalog frames — only our own kind is ours to manage', () => {
+  it('drops the dsh frame, which lists skills the switch turned off', () => {
+    // dsh publishes its own `skill-catalog` whenever its snapshot changes, and
+    // that frame lists every linked skill regardless of this conversation's
+    // switch. Both frames say they replace every earlier list, so leaving
+    // dsh's behind means the model reads two contradictory catalogs. Ours is
+    // the one the switch produced, so dsh's must not survive the step.
     const dshFrame = { id: 'dsh-1', source: { kind: 'skill-catalog', entries } }
-    expect(nextCatalogDecision(asSource([dshFrame]), entries)).toHaveLength(2)
+    const result = nextCatalogDecision(asSource([dshFrame]), entries)
+
+    expect(result).toHaveLength(1)
+    expect(result?.[0]?.id).not.toBe('dsh-1')
+  })
+
+  it('drops the dsh frame even when our own frame is already correct', () => {
+    // The early return ("nothing to publish") used to leak dsh's frame through
+    // on every turn where our digest was unchanged — which is almost every
+    // turn, so the switch looked like it did nothing.
+    const ours = { id: 'ours-1', source: { kind: CATALOG_KIND, entries } }
+    const dshFrame = { id: 'dsh-1', source: { kind: 'skill-catalog', entries } }
+    const digest = smcDigest(entries)
+
+    const result = nextCatalogDecision(asSource([ours, dshFrame]), entries, { published: true, visibleDigest: digest })
+
+    expect(result).toHaveLength(1)
+    expect(result?.[0]?.id).toBe('ours-1')
   })
 
   it('the frame declares our own source kind', () => {

@@ -37,6 +37,14 @@ import type { SkillsManager } from '../skills/index.ts';
 import type { AgentLike } from './tools.ts';
 /** Message-source kind of our catalog frames — deliberately not dsh's. */
 export declare const CATALOG_KIND = "smc-catalog";
+/**
+ * The message-source kind dsh uses for its own catalog frame.
+ *
+ * Named here because this plugin has to *recognise* it: dsh's frame lists
+ * every linked skill regardless of the conversation switch, so as long as it
+ * survives the step the switch cannot control what the model is shown.
+ */
+export declare const NATIVE_CATALOG_KIND = "skill-catalog";
 /** One row of the model-facing catalog. */
 export interface CatalogEntry {
     name: string;

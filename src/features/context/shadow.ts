@@ -49,6 +49,15 @@ import { oneLine } from '../../shared/text.ts'
 /** Message-source kind of our catalog frames — deliberately not dsh's. */
 export const CATALOG_KIND = 'smc-catalog'
 
+/**
+ * The message-source kind dsh uses for its own catalog frame.
+ *
+ * Named here because this plugin has to *recognise* it: dsh's frame lists
+ * every linked skill regardless of the conversation switch, so as long as it
+ * survives the step the switch cannot control what the model is shown.
+ */
+export const NATIVE_CATALOG_KIND = 'skill-catalog'
+
 /** One row of the model-facing catalog. */
 export interface CatalogEntry {
   name: string
@@ -195,9 +204,20 @@ export function nextCatalogDecision<T extends { id: string; source?: { kind?: st
   history: CatalogHistory = { published: false },
 ): readonly T[] | undefined {
   const digest = smcDigest(entries)
+  /** dsh's frame still has to go even when ours is already correct. */
+  const withoutNative = (list: readonly T[]): T[] =>
+    list.filter((message) => {
+      const source = message.source as { kind?: string } | undefined
+      return source?.kind !== NATIVE_CATALOG_KIND
+    })
   // The step's message list does not contain what earlier turns published
-  // (that lives in the session history) — hence the history parameter.
-  if (history.visibleDigest === digest) return undefined
+  // (that lives in the session history) — hence the history parameter. Our
+  // frame is already the right one, so nothing is published — but dsh may
+  // have added its own in this very step, and that one would contradict us.
+  if (history.visibleDigest === digest) {
+    const stripped = withoutNative(messages)
+    return stripped.length === messages.length ? undefined : stripped
+  }
   const existing = messages.find((message) => {
     const source = message.source as { kind?: string; entries?: unknown } | undefined
     if (source?.kind !== CATALOG_KIND || !Array.isArray(source.entries)) return false
@@ -208,10 +228,18 @@ export function nextCatalogDecision<T extends { id: string; source?: { kind?: st
     const source = existing.source as { entries: readonly CatalogEntry[] }
     if (smcDigest(source.entries) === digest) return undefined
   }
+  // dsh publishes its own `skill-catalog` frame whenever its snapshot changes,
+  // and that frame lists every linked skill regardless of this conversation's
+  // switch. Both frames claim to replace every earlier list, so leaving dsh's
+  // in place means the model reads two contradictory catalogs — and the one
+  // that happens to come last wins. This listener is prepended (outermost), so
+  // dropping dsh's frame here is what makes the switch final: the only catalog
+  // left in the step is the one the switch produced.
+  const others = withoutNative(messages)
   const published = renderSmcCatalog(entries, history.published || existing !== undefined)
-  if (existing === undefined) return [...messages, published as unknown as T]
+  if (existing === undefined) return [...others, published as unknown as T]
   const replacement = { ...published, id: existing.id }
-  return messages.map((message) => (message.id === existing.id ? replacement as unknown as T : message))
+  return others.map((message) => (message.id === existing.id ? replacement as unknown as T : message))
 }
 
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -373,7 +401,14 @@ export function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>
   const listen = ctx.on as unknown as (
     event: 'agent/pre-step',
     listener: PreStepListener,
+    options: { prepend: boolean },
   ) => unknown
+  // `prepend` is what makes the switch mean anything. dsh registers its own
+  // catalog listener in the base bundle, i.e. before us; a normal registration
+  // ends up *inside* dsh's, so dsh's frame is written last and wins — which is
+  // how a switched-off skill still appeared in the list the model read.
+  // Prepending puts this listener outermost, so after `next()` resolves we are
+  // the last writer and the published set is the one the switch chose.
   listen('agent/pre-step', async (
     { agent }: { agent: AgentLike },
     next: PreStepNext,
@@ -413,5 +448,5 @@ export function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>
       // A catalog hiccup must not become a failed turn; the next step retries.
       return decision
     }
-  })
+  }, { prepend: true })
 }
