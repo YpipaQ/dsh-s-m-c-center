@@ -28,6 +28,8 @@ export type {
   } from './shadow.ts'
   export type { CatalogEntry, CatalogHistory, SmcCatalogSource } from './shadow.ts'
   export { loadDshCatalog, loadNativeSkill, loadProvidedSkills } from './native-skills.ts'
+  export { groupOf, WITHHELD_DESCRIPTION } from './skill-groups.ts'
+  export type { SkillGroupKind } from './skill-groups.ts'
   export type { JsonValue, NativeSkillBody } from './native-skills.ts'
   export { contextRoutes } from './routes.ts'
   export type { ContextRouteDeps } from './routes.ts'

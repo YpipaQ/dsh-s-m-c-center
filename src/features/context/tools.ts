@@ -26,6 +26,7 @@ import { buildIndexSkill, findProjectRoot } from '../skills/index.ts'
 import type { ApplyOutcome, SkillBindings } from './apply.ts'
 import type { ContextSelection } from './engine.ts'
 import { commitSelection, planSelection, readSelection } from './engine.ts'
+import { WITHHELD_DESCRIPTION } from './skill-groups.ts'
 import { oneLine } from '../../shared/text.ts'
 
 /** The slice of a real dsh Agent this engine touches. */
@@ -109,6 +110,56 @@ function publishSet(
   return [...registrations, buildIndexSkill(skills.listSkills(workspace), selected)]
 }
 
+/**
+ * How a withheld skill is described when its placeholder shadows it.
+ *
+ * Kept short and explicit: this string reaches the model's catalog, so it has
+ * to read as "not available here", not as an error or as the real skill.
+ */
+
+
+/**
+ * Append one same-name placeholder per own skill the conversation did not pick.
+ *
+ * A placeholder is a real registration, not a deletion: this plugin cannot
+ * remove a linked copy from dsh's global layer, but it can put a nearer one in
+ * front of it. The body is a single line telling the model to ask for the
+ * switch, so a load attempt that slips past the catalog still explains itself
+ * instead of returning someone else's instructions.
+ *
+ * Names already in `registrations` are skipped, and so are rows without a
+ * slug — those are container directories, not loadable skills.
+ * @param skills - the manager, for the workspace's own skill rows.
+ * @param workspace - the conversation's cwd, which decides which rows apply.
+ * @param selected - the slugs this conversation switched on.
+ * @param registrations - the set already being published for it.
+ * @returns the set with placeholders appended.
+ */
+function withPlaceholders(
+  skills: SkillsManager,
+  workspace: string,
+  selected: readonly string[],
+  registrations: SkillRegistration[],
+): SkillRegistration[] {
+  const taken = new Set(registrations.map((registration) => registration.name))
+  const picked = new Set(selected)
+  const staged = [...registrations]
+  for (const row of skills.listSkills(workspace)) {
+    if (row.slug === undefined || row.slug === '') continue
+    if (picked.has(row.name) || picked.has(row.slug)) continue
+    if (taken.has(row.name)) continue
+    taken.add(row.name)
+    staged.push({
+      name: row.name,
+      description: WITHHELD_DESCRIPTION,
+      content: `本会话未启用技能「${row.name}」。请在「会话技能」中开启它，或让用户开启后再试。`,
+      source: 'runtime' as never,
+      resourceBase: { kind: 'opaque' as const, description: 'hidden' },
+    } as never)
+  }
+  return staged
+}
+
 export async function applyToAgent(
   skills: SkillsManager,
   bindings: SkillBindings,
@@ -119,7 +170,21 @@ export async function applyToAgent(
   const chosen = selection ?? readSelection(agent.id)
   const { registrations, missing } = registrationsFor(skills, chosen)
   const publish = publishSet(skills, workspace, registrations, chosen.selected)
-  return bindings.ensureAgent(agent, agent.ctx, publish, missing)
+  // Hide every own skill this conversation did not pick, by registering a
+  // same-name placeholder into the agent's own layer.
+  //
+  // dsh merges layers per read and lets the *nearest* layer win a duplicate
+  // name outright, so a placeholder registered through `agent.ctx` should
+  // shadow the linked copy in dsh's global layer. When that holds, the
+  // per-conversation switch stops needing the shadow catalog frame at all:
+  // dsh's own catalog already lists exactly the right set.
+  //
+  // `withPlaceholders` is deliberately tolerant. Registering into the layer
+  // that already owns the name throws ("Duplicate names within one layer"), and
+  // that is precisely the case where the mechanism does not apply — the switch
+  // then falls back to filtering the published catalog, which is known to work.
+  const staged = withPlaceholders(skills, workspace, chosen.selected, publish)
+  return bindings.ensureAgent(agent, agent.ctx, staged, missing)
 }
 
 /**

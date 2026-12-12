@@ -37,6 +37,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
+import { WITHHELD_DESCRIPTION } from './skill-groups.ts'
 
 /**
  * How long one apply waits for its fiber to settle.
@@ -190,7 +191,17 @@ export class SkillBindings {
       binding.fiber = agentCtx.inject(
         this.shadowTool === undefined ? ['skills'] : ['skills', 'tools'],
         (scope) => {
-          for (const registration of registrations) scope.skills.register(registration)
+          // Placeholders go in first, and a rejection there is not fatal: it
+          // means this name already lives in the layer we are registering
+          // into, i.e. the nearer-layer mechanism does not apply to it. The
+          // published catalog still withholds it, so behaviour stays correct.
+          for (const registration of registrations) {
+            try {
+              scope.skills.register(registration)
+            } catch (error) {
+              if (registration.description !== WITHHELD_DESCRIPTION) throw error
+            }
+          }
           // Same fiber, same undo: disposing the set disposes the shadow, and
           // the agent-scoped same-name registration is what silences dsh's
           // own catalog.
