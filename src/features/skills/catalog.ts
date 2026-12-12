@@ -18,6 +18,7 @@
  */
 
 import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
+import { oneLine } from '../../shared/text.ts'
 import type { SkillSummary } from '../../shared/protocol/index.ts'
 import { enableBlocker } from './scanner.ts'
 
@@ -36,19 +37,6 @@ export const INDEX_NAME = 'smc-skill-index'
 const INDEX_DESCRIPTION =
   '技能目录索引：本工作区全部技能清单（含联接与启用状态）。**无必要不要加载**——仅当目录里找不到所需技能，'
   + '或用户明确要求清点 / 查看技能清单时才加载；加载后不要把清单整篇复述给用户。'
-
-/**
- * One description on one line.
- *
- * `description: |` keeps its newlines, and a single such entry could push blank
- * lines through the middle of the list. dsh folds and caps the same way.
- */
-function oneLine(description: string): string {
-  const flat = description.replace(/\s+/g, ' ').trim()
-  // Same cap and same ellipsis style as dsh's own catalog lines, so a row we
-  // publish is never longer than one of its own.
-  return flat.length > 500 ? flat.slice(0, 497) + '...' : flat
-}
 
 /** State of one row, in the fewest words that still let the model act on it. */
 function stateOf(skill: SkillSummary, selected: Set<string>): string {
@@ -141,4 +129,44 @@ export function catalogEntriesOf(
   }
   entries.push({ name: INDEX_NAME, description: oneLine(INDEX_DESCRIPTION) })
   return entries
+}
+
+/**
+ * Reconcile dsh's catalog with our own, keeping every loadable name.
+ *
+ * dsh's list is the base because it is what the native `skill` tool serves and
+ * its order is the one the host already decided on. Ours contributes two things
+ * dsh cannot: a description for a row dsh reports blank, and **names only this
+ * plugin can serve at all** — {@link INDEX_NAME} is synthesised from the store
+ * and exists in no provider, so it is absent from dsh's snapshot even though
+ * the gate loads it. Dropping it here would leave the catalog narrower than the
+ * gate, i.e. a skill the model may call but is never told about.
+ *
+ * @param fromDsh - dsh's model-invocable entries.
+ * @param ours - entries this manager would have listed on its own.
+ */
+export function mergeCatalog(
+  fromDsh: readonly { name: string; description: string }[],
+  ours: readonly { name: string; description: string }[],
+): { name: string; description: string }[] {
+  const described = new Map(ours.map((entry) => [entry.name, entry.description]))
+  const merged: { name: string; description: string }[] = []
+  const seen = new Set<string>()
+  for (const entry of fromDsh) {
+    if (seen.has(entry.name)) continue
+    seen.add(entry.name)
+    const fallback = described.get(entry.name)
+    merged.push({
+      name: entry.name,
+      description: entry.description !== '' ? entry.description : (fallback ?? entry.name),
+    })
+  }
+  // Everything the gate can load but dsh never lists: our synthesised index,
+  // and any adopted skill whose link dsh has not picked up yet.
+  for (const entry of ours) {
+    if (seen.has(entry.name)) continue
+    seen.add(entry.name)
+    merged.push({ name: entry.name, description: entry.description })
+  }
+  return merged
 }

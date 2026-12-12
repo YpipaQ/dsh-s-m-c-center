@@ -10,7 +10,34 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
-import { hasNativeSkill, loadNativeSkill } from '../src/features/context/native-skills.ts'
+import type { SkillDefinition, SkillSummary } from '@deepseek-ai/dsh-skill'
+import { loadDshCatalog, loadNativeSkill } from '../src/features/context/native-skills.ts'
+import type {
+  SkillInvocationPolicyLike,
+  SkillRegistryLike,
+} from '../src/features/context/native-skills.ts'
+
+/**
+ * Pin the hand-written registry interface to dsh's real one.
+ *
+ * `native-skills.ts` cannot import dsh's types, so it declares its own. That
+ * declaration once guessed `invocation.model` instead of dsh's
+ * `modelInvocable`: the property read as `undefined`, every native skill was
+ * refused, and the type checker stayed quiet because the guess was internally
+ * consistent with the fixtures written from the same guess.
+ *
+ * These annotations make the guess fail to compile the moment it drifts — they
+ * are checked against the module's *exported* interface, not a copy of it.
+ */
+const realPolicy: SkillSummary['invocation'] = {} as unknown as SkillInvocationPolicyLike
+const ourPolicy: SkillInvocationPolicyLike = {} as unknown as SkillSummary['invocation']
+void realPolicy
+void ourPolicy
+type RegistryGivesRealDefinitions = Awaited<ReturnType<SkillRegistryLike['get']>>
+const realDefinition: SkillDefinition | undefined = {} as unknown as RegistryGivesRealDefinitions
+const ourDefinition: RegistryGivesRealDefinitions = {} as unknown as SkillDefinition | undefined
+void realDefinition
+void ourDefinition
 
 /** A context whose `get('skills')` answers from the given registry. */
 function contextWith(skills: unknown): Context {
@@ -20,14 +47,14 @@ function contextWith(skills: unknown): Context {
 /** A context that has no skills service at all. */
 const bareContext = () => ({ get: () => undefined }) as unknown as Context
 
-/** One definition as `ctx.skills.get` returns it. */
-const definition = (over: Record<string, unknown> = {}) => ({
+/** One definition as `ctx.skills.get` returns it, typed by dsh itself. */
+const definition = (over: Record<string, unknown> = {}): SkillDefinition => ({
   name: 'dsh-badge',
   provider: 'dsh-skill-badge',
   content: '# badge body',
-  invocation: { model: true, user: true },
+  invocation: { modelInvocable: true, userInvocable: true },
   ...over,
-})
+} as SkillDefinition)
 
 /** A registry double: `get` by name, `list` with model-invocable rows only. */
 function registry(entries: Record<string, ReturnType<typeof definition>>) {
@@ -70,7 +97,7 @@ describe('loadNativeSkill', () => {
 
   it('refuses a skill dsh does not advertise to models', async () => {
     const ctx = contextWith(registry({
-      hidden: definition({ name: 'hidden', invocation: { model: false, user: true } }),
+      hidden: definition({ name: 'hidden', invocation: { modelInvocable: false, userInvocable: true } }),
     }))
 
     // The takeover must mirror dsh's policy, never widen it.
@@ -112,27 +139,6 @@ describe('loadNativeSkill', () => {
   })
 })
 
-describe('hasNativeSkill', () => {
-  it('finds a model-invocable name', async () => {
-    const ctx = contextWith(registry({ 'dsh-badge': definition() }))
-
-    expect(await hasNativeSkill(ctx, 'dsh-badge')).toBe(true)
-  })
-
-  it('does not report a name that is not in the catalog', async () => {
-    const ctx = contextWith(registry({ 'dsh-badge': definition() }))
-
-    expect(await hasNativeSkill(ctx, 'other')).toBe(false)
-  })
-
-  it('does not report a skill dsh keeps away from models', async () => {
-    const ctx = contextWith(registry({
-      hidden: definition({ name: 'hidden', invocation: { model: false, user: true } }),
-    }))
-
-    expect(await hasNativeSkill(ctx, 'hidden')).toBe(false)
-  })
-})
 /**
  * The same contract against a real cordis service rather than a stub.
  *
@@ -151,12 +157,12 @@ describe('native-skills against a real cordis service', () => {
 
     async get(name: string) {
       return name === 'dsh-badge'
-        ? { name, provider: 'dsh-skill-badge', content: '# badge', invocation: { model: true, user: true } }
+        ? { name, provider: 'dsh-skill-badge', content: '# badge', invocation: { modelInvocable: true, userInvocable: true } }
         : undefined
     }
 
     async list() {
-      return [{ name: 'dsh-badge', invocation: { model: true, user: true } }]
+      return [{ name: 'dsh-badge', invocation: { modelInvocable: true, userInvocable: true } }]
     }
   }
 
@@ -182,6 +188,76 @@ describe('native-skills against a real cordis service', () => {
 
     // Accessing an unprovided service throws in cordis; the loader must not.
     expect(await loadNativeSkill(ctx, 'dsh-badge', { cwd: '/w' })).toBeUndefined()
-    expect(await hasNativeSkill(ctx, 'dsh-badge', { cwd: '/w' })).toBe(false)
+    expect(await loadDshCatalog(ctx, { cwd: '/w' })).toBeUndefined()
+  })
+})
+/**
+ * The whole model-facing list, which the published catalog is now based on.
+ *
+ * dsh stopped suppressing its own catalog when a same-named `skill` tool is
+ * registered (0.2.3-alpha.3 removed the identity check), so publishing a
+ * narrower list here would claim to replace a complete catalog with a subset.
+ */
+describe('loadDshCatalog', () => {
+  /** A registry whose snapshot returns the given rows. */
+  const snapshotting = (rows: { name: string; description: string; model?: boolean }[]) => ({
+    async snapshot() {
+      return {
+        complete: true,
+        skills: rows.map((row) => ({
+          name: row.name,
+          description: row.description,
+          invocation: { modelInvocable: row.model ?? true, userInvocable: true },
+        })),
+      }
+    },
+    async get() {
+      return undefined
+    },
+  })
+
+  /** A context answering `get('skills')` from the given registry. */
+  const lookup = (registry: unknown) => ({
+    get: (name: string) => (name === 'skills' ? registry : undefined),
+  })
+
+  it('returns the model-invocable entries dsh would serve', async () => {
+    const ctx = lookup(snapshotting([
+      { name: 'dsh-badge', description: 'badge' },
+      { name: 'office', description: 'office files' },
+    ]))
+
+    expect(await loadDshCatalog(ctx, { cwd: '/w' })).toEqual([
+      { name: 'dsh-badge', description: 'badge' },
+      { name: 'office', description: 'office files' },
+    ])
+  })
+
+  it('drops entries dsh keeps away from models', async () => {
+    const ctx = lookup(snapshotting([
+      { name: 'dsh-badge', description: 'badge' },
+      { name: 'hidden', description: 'nope', model: false },
+    ]))
+
+    // Mirroring dsh's policy, never widening it.
+    expect((await loadDshCatalog(ctx))?.map((e) => e.name)).toEqual(['dsh-badge'])
+  })
+
+  it('answers undefined when there is no registry, so the caller keeps its own list', async () => {
+    expect(await loadDshCatalog({ get: () => undefined })).toBeUndefined()
+  })
+
+  it('answers undefined when the lookup itself throws', async () => {
+    const ctx = { get() { throw new Error('cannot get property "skills" without inject') } }
+
+    expect(await loadDshCatalog(ctx)).toBeUndefined()
+  })
+
+  it('answers undefined when discovery throws', async () => {
+    const ctx = lookup({ async snapshot() { throw new Error('provider exploded') } })
+
+    // An unreadable source must not publish an empty catalog that would erase
+    // the frame the model already has.
+    expect(await loadDshCatalog(ctx)).toBeUndefined()
   })
 })

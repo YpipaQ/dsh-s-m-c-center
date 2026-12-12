@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { SkillSummary } from '../src/shared/protocol/index.ts'
-import { INDEX_NAME, buildIndexSkill, catalogEntriesOf } from '../src/features/skills/index.ts'
+import { INDEX_NAME, buildIndexSkill, catalogEntriesOf, mergeCatalog } from '../src/features/skills/index.ts'
 
 const row = (over: Partial<SkillSummary>): SkillSummary => ({
   name: over.name ?? 'x', description: over.description ?? 'd', group: 'stored',
@@ -100,5 +100,47 @@ describe('buildIndexSkill — non-skill rows', () => {
   it('leaves an ordinary row without a state tag', () => {
     const skill = buildIndexSkill([row({ name: 'demo-plain', slug: 'demo-plain' })], [])
     expect(skill.content).toContain('`demo-plain`: d 【已联接·本会话未启用】')
+  })
+})
+/**
+ * Reconciling our catalog with dsh's.
+ *
+ * Both frames claim to replace every earlier list, so they must agree on the
+ * set. dsh's order and membership win; ours fills a blank description and adds
+ * names only this plugin can serve.
+ */
+describe('mergeCatalog', () => {
+  const entry = (name: string, description = name) => ({ name, description })
+
+  it('keeps every entry dsh can serve', () => {
+    expect(mergeCatalog([entry('a', 'A'), entry('b', 'B')], []).map((e) => e.name)).toEqual(['a', 'b'])
+  })
+
+  it('preserves dsh order and does not duplicate a name', () => {
+    const merged = mergeCatalog(
+      [entry('b', 'B'), entry('a', 'A')],
+      [entry('a', 'A2'), entry('c', 'C')],
+    )
+
+    // 'a' appears once, in dsh's position; 'c' follows because this plugin can
+    // serve it even though dsh never lists it.
+    expect(merged.map((e) => e.name)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('keeps a skill only this plugin can serve', () => {
+    const merged = mergeCatalog([entry('dsh-badge', 'badge')], [entry(INDEX_NAME, 'index')])
+
+    // The index is synthesised from the store: no provider owns it, so dsh's
+    // snapshot never carries it, yet the gate loads it. A catalog narrower than
+    // the gate would leave the model never told about a skill it may call.
+    expect(merged.map((e) => e.name)).toEqual(['dsh-badge', INDEX_NAME])
+  })
+
+  it('fills a missing description from our own scan', () => {
+    expect(mergeCatalog([entry('a', '')], [entry('a', 'from our scan')])[0]?.description).toBe('from our scan')
+  })
+
+  it('falls back to the name when neither source describes it', () => {
+    expect(mergeCatalog([entry('a', '')], [])[0]?.description).toBe('a')
   })
 })

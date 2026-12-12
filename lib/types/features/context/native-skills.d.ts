@@ -1,26 +1,29 @@
 /**
- * Reading a skill body from dsh's own registry.
+ * Reading skills from dsh's own registry.
  *
- * SMC sees the four skill *roots* on disk; dsh additionally merges in-process
+ * SMC sees the four skill *roots* on disk. dsh additionally merges in-process
  * providers — `dsh-skill-badge`, `dsh-skill-office`,
  * `dsh-plugin-recommendations`, `dsh-creation-recommendations`,
- * `dsh-agent-preset`, `dsh-experimental-inspector` — whose bodies live in
- * npm package `assets/` and never touch the filesystem. A manager that only
- * walks directories therefore cannot name them, cannot register them (the
- * registry drops a duplicate, and the provider already owns the layer), and
- * historically could not load them either.
+ * `dsh-agent-preset`, `dsh-experimental-inspector` — whose bodies live in npm
+ * package `assets/` and never touch the filesystem. A manager that only walks
+ * directories therefore cannot name them, cannot register them (the registry
+ * drops a duplicate, and the provider already owns the layer), and could not
+ * load them either.
  *
- * This module is the second half of the gate: when a name is not one of ours,
- * ask dsh through `ctx.skills.get()` and hand back the same
- * `{name, provider, resourceBase, content}` shape our own loader returns, so
- * the model cannot tell the two sources apart.
+ * This module owns both halves of that gap:
  *
- * Kept separate from `shadow.ts` on purpose: that file owns the takeover
- * policy, this one owns "how to read someone else's skill". The service is
- * reached lazily (`ctx.get`) so a missing registry never breaks plugin apply.
+ * - {@link loadNativeSkill} — one body, in the shape our own loader returns, so
+ *   the model cannot tell the two sources apart.
+ * - {@link loadDshCatalog} — the whole model-facing list, which is what the
+ *   published catalog must be based on now that dsh no longer suppresses its
+ *   own catalog when a same-named `skill` tool exists.
+ *
+ * Kept out of `shadow.ts` on purpose: that file owns the takeover policy, this
+ * one owns "how to read someone else's skills". The service is reached lazily
+ * so a missing registry never breaks plugin apply.
  * @module
  */
-import type { Context } from '@deepseek-ai/cordis';
+import type { CatalogEntry } from './shadow.ts';
 /** A JSON value, the only thing that can cross a tool's output schema. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | {
     [key: string]: JsonValue;
@@ -33,6 +36,47 @@ export interface NativeSkillBody {
     content: string;
 }
 /**
+ * dsh's invocation policy, spelled exactly as the registry declares it.
+ *
+ * These field names are the whole point: an earlier version of this module
+ * guessed `invocation.model`, which is `undefined` on every real skill, so the
+ * gate rejected every native skill while type-checking cleanly against the
+ * hand-written interface below. Mirror the real shape, never a guess — the
+ * test suite pins it in both directions.
+ */
+export interface SkillInvocationPolicyLike {
+    modelInvocable: boolean;
+    userInvocable: boolean;
+}
+/** Lookup options every call passes through to the providers. */
+interface SkillLookup {
+    cwd?: string;
+    scope?: unknown;
+    signal?: AbortSignal;
+}
+/** The slice of `ctx.skills` this module reads. Exported so a test can pin it. */
+export interface SkillRegistryLike {
+    snapshot(options: SkillLookup): Promise<{
+        complete: boolean;
+        skills: readonly {
+            name: string;
+            description: string;
+            invocation: SkillInvocationPolicyLike;
+        }[];
+    }>;
+    get(name: string, options: SkillLookup): Promise<{
+        name: string;
+        provider: string;
+        content: string;
+        resourceBase?: unknown;
+        invocation: SkillInvocationPolicyLike;
+    } | undefined>;
+}
+/** The only capability this module needs from a context. */
+interface ServiceLookup {
+    get(name: string): unknown;
+}
+/**
  * Load one skill body from dsh's registry.
  *
  * Only model-invocable entries are returned: a skill dsh refuses to advertise
@@ -43,29 +87,20 @@ export interface NativeSkillBody {
  * so the caller can produce its own refusal message.
  * @param ctx - plugin context; `skills` is looked up lazily.
  * @param name - skill name as the model wrote it.
- * @param options.cwd - workspace the lookup is scoped to.
- * @param options.scope - the calling agent, so scoped registrations resolve.
- * @param options.signal - cancels provider work.
+ * @param options - workspace, scope and cancellation for the lookup.
  * @returns the body, or undefined when dsh does not own this name.
  */
-export declare function loadNativeSkill(ctx: Context, name: string, options?: {
-    cwd?: string;
-    scope?: unknown;
-    signal?: AbortSignal;
-}): Promise<NativeSkillBody | undefined>;
+export declare function loadNativeSkill(ctx: ServiceLookup, name: string, options?: SkillLookup): Promise<NativeSkillBody | undefined>;
 /**
- * Whether dsh's registry currently offers `name` to this scope.
+ * Every skill dsh would let this conversation load, model-facing only.
  *
- * Cheaper than {@link loadNativeSkill} for the names-only question, and used
- * when deciding whether a refusal should point the user at the panel.
- * @param ctx - plugin context.
- * @param name - skill name to look for.
- * @param options - same lookup options as {@link loadNativeSkill}.
- * @returns true when a model-invocable entry with that name exists.
+ * Returns `undefined` when the registry cannot be read, so the caller can keep
+ * its previous behaviour instead of publishing an empty catalog that would
+ * erase what the model already knows.
+ * @param ctx - plugin context; `skills` is read lazily.
+ * @param options - workspace, scope and cancellation for discovery.
+ * @returns model-invocable entries, or undefined when unavailable.
  */
-export declare function hasNativeSkill(ctx: Context, name: string, options?: {
-    cwd?: string;
-    scope?: unknown;
-    signal?: AbortSignal;
-}): Promise<boolean>;
+export declare function loadDshCatalog(ctx: ServiceLookup, options?: SkillLookup): Promise<CatalogEntry[] | undefined>;
+export {};
 //# sourceMappingURL=native-skills.d.ts.map

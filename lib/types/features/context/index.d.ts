@@ -13,7 +13,7 @@ export { applyToAgent, buildSkillQueryTool, buildSkillSelectTool, missingSlugs, 
 export type { AgentLike } from './tools.ts';
 export { CATALOG_KIND, attachSmcCatalog, buildShadowSkillTool, catalogEntriesFor, nextCatalogDecision, renderSmcCatalog, smcCatalogHistory, smcDigest, } from './shadow.ts';
 export type { CatalogEntry, CatalogHistory, SmcCatalogSource } from './shadow.ts';
-export { hasNativeSkill, loadNativeSkill } from './native-skills.ts';
+export { loadDshCatalog, loadNativeSkill } from './native-skills.ts';
 export type { JsonValue, NativeSkillBody } from './native-skills.ts';
 export { contextRoutes } from './routes.ts';
 export type { ContextRouteDeps } from './routes.ts';

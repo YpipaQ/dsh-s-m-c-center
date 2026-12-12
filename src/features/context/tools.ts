@@ -26,6 +26,7 @@ import { buildIndexSkill, findProjectRoot } from '../skills/index.ts'
 import type { ApplyOutcome, SkillBindings } from './apply.ts'
 import type { ContextSelection } from './engine.ts'
 import { commitSelection, planSelection, readSelection } from './engine.ts'
+import { oneLine } from '../../shared/text.ts'
 
 /** The slice of a real dsh Agent this engine touches. */
 export interface AgentLike {
@@ -270,18 +271,6 @@ interface QueryResult {
 /** An optional string argument, whatever shape the caller sent. */
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
-}
-
-/**
- * One description on one line.
- *
- * A description is not always one line: `description: |` keeps its newlines, so
- * a single entry could otherwise push a blank line through the middle of the
- * list and break it apart. dsh folds the same way, and caps at 500.
- */
-function oneLine(description: string): string {
-  const flat = description.replace(/\s+/g, ' ').trim()
-  return flat.length > 500 ? flat.slice(0, 497) + '…' : flat
 }
 
 /**

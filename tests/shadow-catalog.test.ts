@@ -57,10 +57,10 @@ function ctxWithNative(names: Record<string, { content: string; provider: string
       service !== 'skills' ? undefined : {
         async get(name: string) {
           const entry = names[name]
-          return entry === undefined ? undefined : { name, invocation: { model: true, user: true }, ...entry }
+          return entry === undefined ? undefined : { name, invocation: { modelInvocable: true, userInvocable: true }, ...entry }
         },
         async list() {
-          return Object.keys(names).map((name) => ({ name, invocation: { model: true, user: true } }))
+          return Object.keys(names).map((name) => ({ name, invocation: { modelInvocable: true, userInvocable: true } }))
         },
       },
   } as never

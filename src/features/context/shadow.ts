@@ -39,11 +39,11 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { renderSkillContent } from '@deepseek-ai/dsh-skill'
 import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
 import type { SkillsManager } from '../skills/index.ts'
-import { INDEX_NAME, buildIndexSkill, catalogEntriesOf } from '../skills/catalog.ts'
-import { loadDshCatalog, mergeCatalog } from './catalog-source.ts'
+import { INDEX_NAME, buildIndexSkill, catalogEntriesOf, mergeCatalog } from '../skills/catalog.ts'
+import { loadDshCatalog, loadNativeSkill } from './native-skills.ts'
 import { readSelection } from './engine.ts'
-import { loadNativeSkill } from './native-skills.ts'
 import type { AgentLike } from './tools.ts'
+import { oneLine } from '../../shared/text.ts'
 
 /** Message-source kind of our catalog frames — deliberately not dsh's. */
 export const CATALOG_KIND = 'smc-catalog'
@@ -123,18 +123,12 @@ export function smcCatalogHistory(agent: AgentLike | undefined): CatalogHistory 
   return { published }
 }
 
-/** Same cap dsh applies, so our lines never render longer than its own. */
-function catalogDescription(value: string): string {
-  const normalized = value.replaceAll(/\s+/g, ' ').trim()
-  return normalized.length <= 500 ? normalized : `${normalized.slice(0, 497)}...`
-}
-
 function escapeText(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
 function renderLines(entries: readonly CatalogEntry[]): string[] {
-  return entries.map((entry) => `- \`${entry.name}\`: ${escapeText(catalogDescription(entry.description))}`)
+  return entries.map((entry) => `- \`${entry.name}\`: ${escapeText(oneLine(entry.description))}`)
 }
 
 const TOOL_GUIDANCE = [

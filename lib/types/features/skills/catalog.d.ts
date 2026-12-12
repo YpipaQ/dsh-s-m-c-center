@@ -40,4 +40,28 @@ export declare function catalogEntriesOf(rows: SkillSummary[], selected: string[
     name: string;
     description: string;
 }[];
+/**
+ * Reconcile dsh's catalog with our own, keeping every loadable name.
+ *
+ * dsh's list is the base because it is what the native `skill` tool serves and
+ * its order is the one the host already decided on. Ours contributes two things
+ * dsh cannot: a description for a row dsh reports blank, and **names only this
+ * plugin can serve at all** — {@link INDEX_NAME} is synthesised from the store
+ * and exists in no provider, so it is absent from dsh's snapshot even though
+ * the gate loads it. Dropping it here would leave the catalog narrower than the
+ * gate, i.e. a skill the model may call but is never told about.
+ *
+ * @param fromDsh - dsh's model-invocable entries.
+ * @param ours - entries this manager would have listed on its own.
+ */
+export declare function mergeCatalog(fromDsh: readonly {
+    name: string;
+    description: string;
+}[], ours: readonly {
+    name: string;
+    description: string;
+}[]): {
+    name: string;
+    description: string;
+}[];
 //# sourceMappingURL=catalog.d.ts.map
