@@ -135,36 +135,57 @@ describe('nextCatalogDecision', () => {
     expect(source?.entries.map((entry) => entry.name)).toEqual(['other', 'smc-skill-index'])
   })
 
-  it('drops the dsh frame, which lists skills the switch turned off', () => {
-    // dsh publishes its own `skill-catalog` whenever its snapshot changes, and
-    // that frame lists every linked skill regardless of this conversation's
-    // switch. Both frames say they replace every earlier list, so leaving
-    // dsh's behind means the model reads two contradictory catalogs. Ours is
-    // the one the switch produced, so dsh's must not survive the step.
-    const dshFrame = { id: 'dsh-1', source: { kind: 'skill-catalog', entries } }
+  it('rewrites the frame the other listener appended, in place', () => {
+    // dsh's listener runs inside ours and publishes with the same kind, listing
+    // every linked skill regardless of the switch. There is no second kind to
+    // tell them apart any more: that frame *is* the one this step must correct,
+    // and it is corrected in place so the transcript shows an edit, not a pile.
+    const dshFrame = { id: 'dsh-1', source: { kind: CATALOG_KIND, entries: [{ name: 'switched-off', description: 'x' }] } }
     const result = nextCatalogDecision(asSource([dshFrame]), entries)
 
     expect(result).toHaveLength(1)
-    expect(result?.[0]?.id).not.toBe('dsh-1')
+    expect(result?.[0]?.id).toBe('dsh-1')
+    const source = (result?.[0] as { source?: { entries?: typeof entries; update?: boolean } }).source
+    expect(source?.entries.map((entry) => entry.name)).toEqual(['picked', 'smc-skill-index'])
+    expect(source?.update).toBe(true)
   })
 
-  it('drops the dsh frame even when our own frame is already correct', () => {
-    // The early return ("nothing to publish") used to leak dsh's frame through
-    // on every turn where our digest was unchanged — which is almost every
-    // turn, so the switch looked like it did nothing.
-    const ours = { id: 'ours-1', source: { kind: CATALOG_KIND, entries } }
-    const dshFrame = { id: 'dsh-1', source: { kind: 'skill-catalog', entries } }
+  it('sheds every in-step frame when the history already carries the right content', () => {
+    // The visible history already holds a frame with exactly these entries, and
+    // that frame is in the model's context. So this step publishes nothing —
+    // including a stale frame the other listener appended, which would
+    // otherwise contradict the history. Empty, not "keep the good copy": a
+    // second identical frame is the per-turn pile this gate exists to prevent.
+    const correct = { id: 'ours-1', source: { kind: CATALOG_KIND, entries } }
+    const stale = { id: 'dsh-1', source: { kind: CATALOG_KIND, entries: [{ name: 'switched-off', description: 'x' }] } }
     const digest = smcDigest(entries)
 
-    const result = nextCatalogDecision(asSource([ours, dshFrame]), entries, { published: true, visibleDigest: digest })
+    const result = nextCatalogDecision(asSource([correct, stale]), entries, { published: true, visibleDigest: digest })
 
-    expect(result).toHaveLength(1)
-    expect(result?.[0]?.id).toBe('ours-1')
+    expect(result).toEqual([])
   })
 
-  it('the frame declares our own source kind', () => {
+  it('leaves the step untouched when the history is right and no frame was added', () => {
+    const digest = smcDigest(entries)
+    expect(nextCatalogDecision(asSource([]), entries, { published: true, visibleDigest: digest })).toBeUndefined()
+  })
+
+  it('keeps at most one frame no matter how many carried the kind', () => {
+    const frames = [0, 1, 2].map((index) => ({
+      id: 'f' + index,
+      source: { kind: CATALOG_KIND, entries: [{ name: 'x' + index, description: 'd' }] },
+    }))
+    const result = nextCatalogDecision(asSource(frames), entries)
+
+    expect(result).toHaveLength(1)
+    expect(result?.[0]?.id).toBe('f0')
+  })
+
+  it('the frame declares dsh\'s own source kind', () => {
+    // One kind, one catalog. Publishing under a private kind is what made two
+    // competing frames possible in the first place.
     const published = renderSmcCatalog(entries, false) as unknown as { source?: { kind?: string } }
-    expect(published.source?.kind).toBe(CATALOG_KIND)
+    expect(published.source?.kind).toBe('skill-catalog')
   })
 })
 

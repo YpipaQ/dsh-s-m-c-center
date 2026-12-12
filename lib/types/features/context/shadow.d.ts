@@ -35,32 +35,42 @@ import type { Context } from '@deepseek-ai/cordis';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import type { SkillsManager } from '../skills/index.ts';
 import type { AgentLike } from './tools.ts';
-/** Message-source kind of our catalog frames — deliberately not dsh's. */
-export declare const CATALOG_KIND = "smc-catalog";
 /**
- * The message-source kind dsh uses for its own catalog frame.
+ * The catalog message kind — dsh's own.
  *
- * Named here because this plugin has to *recognise* it: dsh's frame lists
- * every linked skill regardless of the conversation switch, so as long as it
- * survives the step the switch cannot control what the model is shown.
+ * This used to be a private `smc-catalog`. Making it dsh's `skill-catalog` is
+ * what turns two competing catalogs into one: dsh's bookkeeping only recognises
+ * its own kind, so publishing under it means dsh reads *our* frame as the last
+ * publication and stops announcing a list of its own. One kind, one list, and
+ * the switch decides what is in it.
  */
-export declare const NATIVE_CATALOG_KIND = "skill-catalog";
+export declare const CATALOG_KIND = "skill-catalog";
 /** One row of the model-facing catalog. */
 export interface CatalogEntry {
     name: string;
     description: string;
 }
-/** The durable payload our catalog message records, mirroring dsh's shape. */
+/**
+ * The durable payload a catalog message records — dsh's own shape, restated.
+ *
+ * dsh declares this in `dsh-tool-skill`, which this plugin does not depend on
+ * (it is a host package, not a library). Restating it keeps the frame
+ * byte-compatible: dsh's `catalogHistory` reads `entries` and `incomplete`
+ * from the same source object, and its format migrations already admit the
+ * kind as a first-party producer.
+ */
 export interface SmcCatalogSource {
-    readonly kind: 'smc-catalog';
+    readonly kind: 'skill-catalog';
     readonly form: 'catalog';
     /** Marks a replacement catalog rather than this session's first publication. */
     readonly update?: true;
+    /** Some discovery failed; entries contain only skills found in this observation. */
+    readonly incomplete?: true;
     readonly entries: readonly CatalogEntry[];
 }
 declare module '@deepseek-ai/dsh-llm' {
     interface MessageSourceMap {
-        'smc-catalog': SmcCatalogSource;
+        'skill-catalog': SmcCatalogSource;
     }
 }
 /** Catalog identity, dsh-style: hash the entries, not the prose around them. */
@@ -91,19 +101,18 @@ export declare function renderSmcCatalog(entries: readonly CatalogEntry[], updat
 /**
  * What this step's message list should look like for `entries`.
  *
- * Three outcomes, mirroring dsh's own catalog listener:
+ * The frame carries dsh's own kind, so there is only ever one catalog to
+ * reason about: whatever dsh's listener appended earlier in this waterfall
+ * *is* the frame we now correct.
  *
- * - The session history already shows these exact entries → nothing to do
- *   (`undefined`); this is the gate that stops a frame per turn (BUG-A3).
- * - The current step's message list already carries one of our frames → it is
- *   replaced **in place**, keeping its id.
+ * - The session history already shows these exact entries and the step carries
+ *   no contradicting frame → nothing to do (`undefined`), the gate that stops
+ *   a frame per turn.
+ * - The step already carries a catalog frame → replaced **in place**, keeping
+ *   its id, so the model does not accumulate one frame per turn.
  * - Otherwise a new frame is appended — marked as a replacement when the
  *   history shows an earlier publication, so the model drops names it saw
- *   before. A brand-new frame is appended as-is and never touched with a
- *   fabricated `id`.
- *
- * Only our own kind is considered — dsh's catalog messages are another
- * plugin's property here.
+ *   before.
  */
 export declare function nextCatalogDecision<T extends {
     id: string;

@@ -46,17 +46,16 @@ import { readSelection } from './engine.ts'
 import type { AgentLike } from './tools.ts'
 import { oneLine } from '../../shared/text.ts'
 
-/** Message-source kind of our catalog frames — deliberately not dsh's. */
-export const CATALOG_KIND = 'smc-catalog'
-
 /**
- * The message-source kind dsh uses for its own catalog frame.
+ * The catalog message kind — dsh's own.
  *
- * Named here because this plugin has to *recognise* it: dsh's frame lists
- * every linked skill regardless of the conversation switch, so as long as it
- * survives the step the switch cannot control what the model is shown.
+ * This used to be a private `smc-catalog`. Making it dsh's `skill-catalog` is
+ * what turns two competing catalogs into one: dsh's bookkeeping only recognises
+ * its own kind, so publishing under it means dsh reads *our* frame as the last
+ * publication and stops announcing a list of its own. One kind, one list, and
+ * the switch decides what is in it.
  */
-export const NATIVE_CATALOG_KIND = 'skill-catalog'
+export const CATALOG_KIND = 'skill-catalog'
 
 /** One row of the model-facing catalog. */
 export interface CatalogEntry {
@@ -64,18 +63,28 @@ export interface CatalogEntry {
   description: string
 }
 
-/** The durable payload our catalog message records, mirroring dsh's shape. */
+/**
+ * The durable payload a catalog message records — dsh's own shape, restated.
+ *
+ * dsh declares this in `dsh-tool-skill`, which this plugin does not depend on
+ * (it is a host package, not a library). Restating it keeps the frame
+ * byte-compatible: dsh's `catalogHistory` reads `entries` and `incomplete`
+ * from the same source object, and its format migrations already admit the
+ * kind as a first-party producer.
+ */
 export interface SmcCatalogSource {
-  readonly kind: 'smc-catalog'
+  readonly kind: 'skill-catalog'
   readonly form: 'catalog'
   /** Marks a replacement catalog rather than this session's first publication. */
   readonly update?: true
+  /** Some discovery failed; entries contain only skills found in this observation. */
+  readonly incomplete?: true
   readonly entries: readonly CatalogEntry[]
 }
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
-    'smc-catalog': SmcCatalogSource
+    'skill-catalog': SmcCatalogSource
   }
 }
 
@@ -184,19 +193,18 @@ export function renderSmcCatalog(entries: readonly CatalogEntry[], update: boole
 /**
  * What this step's message list should look like for `entries`.
  *
- * Three outcomes, mirroring dsh's own catalog listener:
+ * The frame carries dsh's own kind, so there is only ever one catalog to
+ * reason about: whatever dsh's listener appended earlier in this waterfall
+ * *is* the frame we now correct.
  *
- * - The session history already shows these exact entries → nothing to do
- *   (`undefined`); this is the gate that stops a frame per turn (BUG-A3).
- * - The current step's message list already carries one of our frames → it is
- *   replaced **in place**, keeping its id.
+ * - The session history already shows these exact entries and the step carries
+ *   no contradicting frame → nothing to do (`undefined`), the gate that stops
+ *   a frame per turn.
+ * - The step already carries a catalog frame → replaced **in place**, keeping
+ *   its id, so the model does not accumulate one frame per turn.
  * - Otherwise a new frame is appended — marked as a replacement when the
  *   history shows an earlier publication, so the model drops names it saw
- *   before. A brand-new frame is appended as-is and never touched with a
- *   fabricated `id`.
- *
- * Only our own kind is considered — dsh's catalog messages are another
- * plugin's property here.
+ *   before.
  */
 export function nextCatalogDecision<T extends { id: string; source?: { kind?: string } }>(
   messages: readonly T[],
@@ -204,42 +212,32 @@ export function nextCatalogDecision<T extends { id: string; source?: { kind?: st
   history: CatalogHistory = { published: false },
 ): readonly T[] | undefined {
   const digest = smcDigest(entries)
-  /** dsh's frame still has to go even when ours is already correct. */
-  const withoutNative = (list: readonly T[]): T[] =>
-    list.filter((message) => {
-      const source = message.source as { kind?: string } | undefined
-      return source?.kind !== NATIVE_CATALOG_KIND
-    })
-  // The step's message list does not contain what earlier turns published
-  // (that lives in the session history) — hence the history parameter. Our
-  // frame is already the right one, so nothing is published — but dsh may
-  // have added its own in this very step, and that one would contradict us.
-  if (history.visibleDigest === digest) {
-    const stripped = withoutNative(messages)
-    return stripped.length === messages.length ? undefined : stripped
-  }
-  const existing = messages.find((message) => {
+  const frames = messages.filter((message) => {
     const source = message.source as { kind?: string; entries?: unknown } | undefined
     if (source?.kind !== CATALOG_KIND || !Array.isArray(source.entries)) return false
     const readable = source.entries as readonly CatalogEntry[]
     return readable.every((entry) => typeof entry.name === 'string' && typeof entry.description === 'string')
   })
-  if (existing !== undefined) {
-    const source = existing.source as { entries: readonly CatalogEntry[] }
-    if (smcDigest(source.entries) === digest) return undefined
+  const others = messages.filter((message) => !frames.includes(message))
+  // Already visible with exactly this content: the step only has to shed any
+  // duplicate frames the other listener appended. Removing nothing means this
+  // step is a no-op, which is what keeps one frame from being appended per turn.
+  if (history.visibleDigest === digest) {
+    return frames.length === 0 ? undefined : others
   }
-  // dsh publishes its own `skill-catalog` frame whenever its snapshot changes,
-  // and that frame lists every linked skill regardless of this conversation's
-  // switch. Both frames claim to replace every earlier list, so leaving dsh's
-  // in place means the model reads two contradictory catalogs — and the one
-  // that happens to come last wins. This listener is prepended (outermost), so
-  // dropping dsh's frame here is what makes the switch final: the only catalog
-  // left in the step is the one the switch produced.
-  const others = withoutNative(messages)
-  const published = renderSmcCatalog(entries, history.published || existing !== undefined)
-  if (existing === undefined) return [...others, published as unknown as T]
-  const replacement = { ...published, id: existing.id }
-  return others.map((message) => (message.id === existing.id ? replacement as unknown as T : message))
+  // The step's own frame already says the right thing, so it is published as
+  // is; only surplus copies of it need to go.
+  const correct = frames.find((message) => smcDigest((message.source as unknown as SmcCatalogSource).entries) === digest)
+  if (correct !== undefined) {
+    return frames.length === 1 ? undefined : [...others, correct]
+  }
+  // Otherwise exactly one frame survives: the first one, rewritten in place so
+  // the transcript shows an edit — a replacement, not a growing pile.
+  const update = history.published || frames.length > 0
+  const published = renderSmcCatalog(entries, update)
+  const anchor = frames[0]
+  if (anchor === undefined) return [...others, published as unknown as T]
+  return [...others, { ...published, id: anchor.id } as unknown as T]
 }
 
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
