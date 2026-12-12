@@ -358,3 +358,46 @@ describe('teardown', () => {
     expect(isPanelOpen()).toBe(false)
   })
 })
+
+describe('the list reads as a control, not a dump', () => {
+  it('makes the whole row the hit target, not just the checkbox', async () => {
+    const panel = await open()
+
+    const rows = panel.querySelectorAll('.smc-fp-row')
+    expect(rows.length).toBe(2)
+    // A label element is what makes the name and the description part of the
+    // toggle; a div with a checkbox inside would need a steady hand on 15px.
+    for (const row of rows) {
+      expect(row.tagName).toBe('LABEL')
+      expect(row.querySelector('input[type="checkbox"]')).not.toBeNull()
+    }
+  })
+
+  it('says how many are on before the list is read', async () => {
+    selection = { selected: ['alpha'], configured: true }
+    const panel = await open()
+
+    const count = panel.querySelector('.smc-fp-count')?.textContent ?? ''
+    expect(count).toContain('1')
+    expect(count).toContain('2')
+  })
+
+  it('keeps the relay-table path out of the reading flow', async () => {
+    const panel = await open()
+
+    // The path is a debugging detail: still one hover away, never a line of
+    // body text the reader has to skip.
+    expect(panel.textContent ?? '').not.toContain(table)
+    const status = panel.querySelector('.smc-fp-status')
+    expect(status?.getAttribute('title')).toBe(table)
+  })
+
+  it('marks an enabled row so the state is visible without reading boxes', async () => {
+    selection = { selected: ['alpha'], configured: true }
+    const panel = await open()
+
+    const on = panel.querySelectorAll('.smc-fp-on')
+    expect(on.length).toBe(1)
+    expect(on[0].textContent).toContain('Alpha')
+  })
+})

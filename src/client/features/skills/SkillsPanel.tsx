@@ -377,7 +377,12 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
           : irregular
             ? null
             : skill.group === 'native'
-              ? null
+              // A native row's one operation is adopting it into the store —
+              // that is the whole reason it is listed, so it stays on the row.
+              // Its detail pane carries nothing else worth hiding.
+              ? (skill.level === 'user'
+                ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
+                : null)
               : (skill.linked
                 ? (
                   <Button variant="danger" disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
@@ -436,9 +441,6 @@ function DetailActions({ skill, skills, t }: SkillRowProps) {
   const isBusy = skills.busyPath === skill.path
   return (
     <div className={css.inline} style={{ marginBottom: 8 }}>
-      {skill.group === 'native' && skill.level === 'user'
-        ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
-        : null}
       {skill.group === 'registered'
         ? <Button disabled={isBusy} onClick={() => { skills.unregister(skill) }}>{t('btnUnregister')}</Button>
         : null}
