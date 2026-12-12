@@ -253,7 +253,11 @@ export type SkillsMcpKey =
   | 'panelReset'
   | 'panelResetTitle'
   | 'panelEmpty'
+  | 'panelEmptyHint'
   | 'panelNoSession'
+  | 'panelOnCount'
+  | 'panelAllOff'
+  | 'panelDetail'
 
 /** Translator bound to this plugin's namespace (what `PropsLocale` hands out). */
 export type Translate = (key: SkillsMcpKey) => string
@@ -492,14 +496,18 @@ export const zh: Record<SkillsMcpKey, string> = {
   panelUnpin: '取消钉住',
   panelNewConversation: '新会话（尚未开始对话）',
   panelCurrentConversation: '当前会话',
-  panelConfigured: '本会话已单独配置',
-  panelInherited: '本会话跟随「会话默认」',
-  panelTable: '配置表：{path}',
-  panelTableUnresolved: '（未解析）',
-  panelReset: '跟随默认（清除本会话）',
-  panelResetTitle: '删除本会话自己的选择，改为跟随「会话默认」',
-  panelEmpty: '没有可勾选的技能（先在管理页登记或迁移入库）',
-  panelNoSession: '新会话还没有会话 ID——发第一条消息后，这里就会跟随该对话的技能选择',
+  panelConfigured: '已在用你自己的选择',
+  panelInherited: '跟随全局默认',
+  panelTable: '{path}',
+  panelTableUnresolved: '',
+  panelReset: '恢复默认',
+  panelResetTitle: '放弃本会话的选择，改回跟随全局默认',
+  panelEmpty: '还没有可选的技能',
+  panelEmptyHint: '到「设置 → 工具管理」里添加',
+  panelNoSession: '发一条消息后，这里会显示这个对话的技能',
+  panelOnCount: '{n} / {total} 已启用',
+  panelAllOff: '全部关闭',
+  panelDetail: '说明',
 }
 
 /** English dictionary, checked complete against the zh key set. */
@@ -736,12 +744,16 @@ export const en: Record<SkillsMcpKey, string> = {
   panelUnpin: 'Unpin',
   panelNewConversation: 'New conversation (not started yet)',
   panelCurrentConversation: 'Current conversation',
-  panelConfigured: 'This conversation has its own configuration',
-  panelInherited: 'This conversation follows the session default',
-  panelTable: 'Config table: {path}',
-  panelTableUnresolved: '(unresolved)',
-  panelReset: 'Follow default (clear this conversation)',
-  panelResetTitle: 'Drop this conversation’s own selection and follow the session default again',
-  panelEmpty: 'No selectable skills (register or move one into the store on the management page first)',
-  panelNoSession: 'A new conversation has no session id yet — after its first message this panel follows that conversation',
+  panelConfigured: 'Using your own selection',
+  panelInherited: 'Following the global default',
+  panelTable: '{path}',
+  panelTableUnresolved: '',
+  panelReset: 'Reset to default',
+  panelResetTitle: 'Drop this conversation’s selection and follow the global default again',
+  panelEmpty: 'No skills to choose from yet',
+  panelEmptyHint: 'Add some under Settings → Tool management',
+  panelNoSession: 'Send a message and this panel will show that conversation’s skills',
+  panelOnCount: '{n} of {total} on',
+  panelAllOff: 'Turn all off',
+  panelDetail: 'Details',
 }

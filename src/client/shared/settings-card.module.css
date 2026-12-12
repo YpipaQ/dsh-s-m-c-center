@@ -142,6 +142,17 @@
   flex: 1 1 auto;
   font-size: 14px;
   font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* A quiet count beside a section heading: the number answers "how many" before
+   the list is read, without becoming a second heading. */
+.count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .groupH {

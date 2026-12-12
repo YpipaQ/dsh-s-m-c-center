@@ -200,10 +200,28 @@ function ensureStyle(): void {
 .smc-fp-sub{padding:8px 12px 0;color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px}
 .smc-fp-sub .t{color:inherit;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .smc-fp-body{overflow:auto;padding:8px 12px 12px;flex:1}
-.smc-fp-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--dsw-alias-border-l2,#f1f2f4)}
+/* Status strip: the mode in words, plus the one mode-changing action. */
+.smc-fp-status{display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+.smc-fp-state{flex:1;min-width:0;color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px}
+.smc-fp-linkbtn{flex:none;border:none;background:transparent;color:var(--dsw-alias-state-business-primary,#3b6fe0);
+  font:inherit;font-size:12px;padding:2px 4px;border-radius:4px;cursor:pointer}
+.smc-fp-linkbtn:hover{background:var(--dsw-alias-interactive-bg-hover,#f0f1f3)}
+.smc-fp-linkbtn:disabled{opacity:.5;cursor:default}
+.smc-fp-count{padding:0 0 6px;color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px}
+/* One row is one control: the label wraps the box, so name and description are
+   part of the hit target. Height is deliberate — a list you click should not
+   need a steady hand. */
+.smc-fp-row{display:flex;align-items:flex-start;gap:9px;padding:8px 6px;margin:0 -6px;
+  border-radius:6px;cursor:pointer;border-bottom:1px solid var(--dsw-alias-border-l2,#f1f2f4)}
+.smc-fp-row:hover{background:var(--dsw-alias-interactive-bg-hover,#f5f6f8)}
+.smc-fp-row:last-child{border-bottom:none}
+.smc-fp-row input{margin:2px 0 0;flex:none;width:15px;height:15px;cursor:pointer;accent-color:var(--dsw-alias-state-business-primary,#3b6fe0)}
 .smc-fp-row .t{flex:1;min-width:0}
 .smc-fp-row .t .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.smc-fp-row .t .d{color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smc-fp-row .t .d{color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px;line-height:1.45;
+  margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* On rows read as on: the name stays the strongest thing in the row. */
+.smc-fp-on .t .n{color:var(--dsw-alias-state-business-primary,#3b6fe0)}
 .smc-fp-note{color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:12px;padding:4px 2px}
 .smc-fp-err{color:var(--dsw-alias-state-error-primary,#d1242f);font-size:12px;padding:4px 2px}
 `
@@ -511,20 +529,24 @@ export function openPanel(anchor: HTMLElement, t: PanelTranslate): void {
       note(t('panelNoSession'))
       return
     }
-    // Which state this window is showing is not cosmetic: the settings page
-    // reads the same relay table, so "跟随默认" here means the default card up
-    // there is what governs this conversation.
-    note(view.configured ? t('panelConfigured') : t('panelInherited'))
-    note(format(t('panelTable'), { path: view.table === '' ? t('panelTableUnresolved') : view.table }))
-    // Only offered once the conversation has a selection of its own: without
-    // one there is nothing to drop, and the button would do nothing.
+    const picked = new Set(view.selected)
+    // The header strip: what this conversation is set to, in one line, and the
+    // one action that changes the mode. The relay-table path used to sit here
+    // too — it is a debugging detail, not something a reader can act on, so it
+    // moved to the title attribute where it is still one hover away.
+    const head = document.createElement('div')
+    head.className = 'smc-fp-status'
+    const state = document.createElement('span')
+    state.className = 'smc-fp-state'
+    state.textContent = view.configured ? t('panelConfigured') : t('panelInherited')
+    if (view.table !== '') head.title = view.table
+    head.append(state)
     if (view.configured) {
       const reset = document.createElement('button')
       reset.type = 'button'
+      reset.className = 'smc-fp-linkbtn'
       reset.textContent = t('panelReset')
       reset.title = t('panelResetTitle')
-      reset.style.cssText = 'border:1px solid currentColor;background:transparent;color:inherit;'
-        + 'cursor:pointer;font-size:12px;padding:2px 8px;border-radius:6px;opacity:.8;margin:2px 0 4px'
       reset.addEventListener('click', () => {
         const target = sessionId
         if (target === undefined) return
@@ -535,22 +557,31 @@ export function openPanel(anchor: HTMLElement, t: PanelTranslate): void {
           reset.disabled = false
         }).finally(() => {
           pendingWrites -= 1
-          // Force the next round to re-read and reconcile with what the Host
-          // actually stored, rather than trusting the optimistic redraw.
           lastPrint = null
           kick()
         })
       })
-      bodyEl.appendChild(reset)
+      head.append(reset)
     }
+    bodyEl.appendChild(head)
     if (view.rows.length === 0) {
       note(t('panelEmpty'))
+      note(t('panelEmptyHint'))
       return
     }
-    const picked = new Set(view.selected)
+    // A count, not a second list: the reader's question at a glance is "how
+    // many does this conversation carry", and the rows below answer which.
+    const count = document.createElement('div')
+    count.className = 'smc-fp-count'
+    count.textContent = format(t('panelOnCount'), { n: picked.size, total: view.rows.length })
+    bodyEl.appendChild(count)
+    // The whole row is the control, not just the 13px checkbox: a label wraps
+    // the box, so the name and the description are part of the hit target. Each
+    // row is also taller than a text line, because a list you click on should
+    // not need a steady hand.
     for (const row of view.rows) {
-      const line = document.createElement('div')
-      line.className = 'smc-fp-row'
+      const line = document.createElement('label')
+      line.className = picked.has(row.slug) ? 'smc-fp-row smc-fp-on' : 'smc-fp-row'
       const box = document.createElement('input')
       box.type = 'checkbox'
       box.checked = picked.has(row.slug)
@@ -562,22 +593,26 @@ export function openPanel(anchor: HTMLElement, t: PanelTranslate): void {
       const descEl = document.createElement('div')
       descEl.className = 'd'
       descEl.textContent = row.description
-      text.append(nameEl, descEl)
+      text.append(nameEl)
+      if (row.description !== '') text.append(descEl)
       line.append(box, text)
       box.addEventListener('change', () => {
         const target = sessionId
         if (target === undefined) return
         box.disabled = true
+        line.classList.toggle('smc-fp-on', box.checked)
         pendingWrites += 1
         toggleSkill(target, row.slug).then((selection) => {
           picked.clear()
           for (const slug of selection.selected) picked.add(slug)
           box.checked = picked.has(row.slug)
           box.disabled = false
+          if (!box.checked) line.classList.remove('smc-fp-on')
         }).catch((e: unknown) => {
           note(errorText(e), true)
           box.checked = picked.has(row.slug)
           box.disabled = false
+          line.classList.toggle('smc-fp-on', box.checked)
         }).finally(() => {
           pendingWrites -= 1
           lastPrint = null

@@ -47,15 +47,22 @@ const GROUP_KEY: Record<SkillGroup, SkillsMcpKey> = {
 export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
   return (
     <div className={css.panel}>
-      <ContextSection contexts={contexts} t={t} />
-
+      {/* Order is by how often a reader needs it: the list they came for, then
+          the two things they came for rarely, each folded to one quiet line.
+          The header row carries the count, so "how many do I have" is answered
+          before anything is expanded. */}
       <div className={css.inline}>
-        <div className={css.hGrow}>{t('skillList')}</div>
+        <div className={css.hGrow}>
+          {t('skillList')}
+          {skills.total > 0 ? <span className={css.count}>{skills.total}</span> : null}
+        </div>
         <Button onClick={skills.reload} disabled={skills.refreshing}>{t('refresh')}</Button>
       </div>
       <Toolbar skills={skills} t={t} />
       <Messages skills={skills} />
       <SkillList skills={skills} t={t} />
+
+      <ContextSection contexts={contexts} t={t} />
       <ProvidedSection skills={skills} t={t} />
       <RegisterSection skills={skills} t={t} />
     </div>
@@ -165,36 +172,61 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
  * @param props.t - translator.
  */
 function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
+  const [open, setOpen] = useState(false)
   const rows = skills.provided
   if (rows.length === 0) return null
+  // Folded by default: these are read-only and nobody acts on them, so they
+  // were taking three lines of the page's attention to say "these exist".
   return (
-    <>
-      <div className={css.groupH}>{t('groupProvided')} ({rows.length})</div>
-      <div className={css.desc}>{t('providedHint')}</div>
-      {rows.map((row) => (
-        <div key={row.name} className={css.row}>
-          <div className={css.rowHead}>
-            <div className={css.name}>
-              <span className={css.nameText}>{row.name}</span>
-              {!row.modelInvocable && <Badge>{t('providedNotModel')}</Badge>}
-            </div>
+    <div className={css.collapsible}>
+      <button type="button" className={css.collapsibleHead} onClick={() => { setOpen((v) => !v) }}>
+        <span className={css.collapsibleChev}>{open ? '▾' : '▸'}</span>
+        <span className={css.collapsibleLabel}>{t('groupProvided')}</span>
+        <span className={css.collapsibleAction}>{rows.length}</span>
+        <span className={css.collapsibleAction}>{open ? t('collapse') : t('expand')}</span>
+      </button>
+      {open
+        ? (
+          <div className={css.section}>
+            <div className={css.desc}>{t('providedHint')}</div>
+            {rows.map((row) => (
+              <div key={row.name} className={css.row}>
+                <div className={css.rowHead}>
+                  <div className={css.name}>
+                    <span className={css.nameText}>{row.name}</span>
+                    {!row.modelInvocable && <Badge>{t('providedNotModel')}</Badge>}
+                  </div>
+                </div>
+                <div className={css.desc}>
+                  {row.description}
+                  {row.provider !== '' ? ` — ${row.provider}` : ''}
+                </div>
+              </div>
+            ))}
           </div>
-          <div className={css.desc}>
-            {row.description}
-            {row.provider !== '' ? ` — ${row.provider}` : ''}
-          </div>
-        </div>
-      ))}
-    </>
+        )
+        : null}
+    </div>
   )
 }
 
 function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
   const scan = skills.scan
+  const [open, setOpen] = useState(false)
+  // Registering is a setup step, not a daily one. Folded by default so the
+  // page leads with the list; the scan state reopens it on its own, because a
+  // result the user asked for must never appear to have vanished.
+  const shown = open || scan.items.length > 0 || scan.busy || scan.error !== ''
   return (
-    <>
+    <div className={css.collapsible}>
+      <button type="button" className={css.collapsibleHead} onClick={() => { setOpen((v) => !v) }}>
+        <span className={css.collapsibleChev}>{shown ? '▾' : '▸'}</span>
+        <span className={css.collapsibleLabel}>{t('registerSkill')}</span>
+        <span className={css.collapsibleAction}>{shown ? t('collapse') : t('expand')}</span>
+      </button>
+      {shown ? (
+      <div className={css.section}>
       <div className={css.inline}>
-        <div className={css.hGrow}>{t('registerSkill')}</div>
         <Button onClick={skills.refreshRegistry} disabled={skills.refreshing}>{t('refreshRegistry')}</Button>
       </div>
       <div className={css.inline}>
@@ -246,7 +278,9 @@ function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
         )
         : null}
       {scan.note ? <div className={css.note}>{scan.note}</div> : null}
-    </>
+      </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -327,79 +361,44 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
               : null}
         </div>
         <Badge>{t(GROUP_KEY[skill.group])}</Badge>
-        {skill.untracked === true
+        {/* One primary action per row, then the rest behind 详情. A row used to
+            carry up to four same-weight buttons, so "which one do I press" became
+            a reading exercise; the state-changing one now leads and everything
+            rare moved into the detail pane. */}
+        {skill.untracked === true || skill.missing === true
           ? (
-            <>
-              <Button disabled={isBusy} onClick={() => { skills.verify(skill) }}>{t('btnVerify')}</Button>
-              <Button variant="danger" disabled={isBusy} onClick={() => { skills.deleteUntracked(skill) }}>
-                {t('btnDeleteLink')}
-              </Button>
-            </>
+            <Button variant="danger" disabled={isBusy} onClick={() => {
+              if (skill.untracked === true) skills.deleteUntracked(skill)
+              else skills.unregister(skill)
+            }}>
+              {skill.untracked === true ? t('btnDeleteLink') : t('btnUnregister')}
+            </Button>
           )
-          : skill.missing === true
-            ? (
-              <>
-                {/* The source is gone, so the only move is to drop the record:
-                    取消登记 removes it and leaves whatever copy may still exist
-                    on disk alone. No link button — linking a dead path can only
-                    produce an entry the agent cannot load. */}
-                <Button variant="danger" disabled={isBusy} onClick={() => { skills.unregister(skill) }}>
-                  {t('btnUnregister')}
-                </Button>
-              </>
-            )
-            : irregular
+          : irregular
+            ? null
+            : skill.group === 'native'
               ? null
-              : (
-                <>
-                  {skill.group === 'native' && skill.level === 'user'
-                    ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
-                    : null}
-                  {skill.group === 'registered'
-                    ? (
-                      <Button disabled={isBusy} onClick={() => { skills.unregister(skill) }}>
-                        {t('btnUnregister')}
-                      </Button>
-                    )
-                    : null}
-                  {/* Link state owns exactly one button, coloured by direction:
-                      green when pressing it links the skill in, red when it takes
-                      the link away. Native rows are the skill itself — nothing to
-                      link. */}
-                  {skill.group !== 'native'
-                    ? (skill.linked
-                      ? (
-                        <Button variant="danger" disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
-                          {t('btnUnlink')}
-                        </Button>
-                      )
-                      : (
-                        <Button variant="success" disabled={isBusy} title={t('tipLink')} onClick={() => { skills.link(skill) }}>
-                          {t('btnLink')}
-                        </Button>
-                      ))
-                    : null}
-                </>
-              )}
+              : (skill.linked
+                ? (
+                  <Button variant="danger" disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
+                    {t('btnUnlink')}
+                  </Button>
+                )
+                : (
+                  <Button variant="success" disabled={isBusy} title={t('tipLink')} onClick={() => { skills.link(skill) }}>
+                    {t('btnLink')}
+                  </Button>
+                ))}
         <Button onClick={() => { skills.view(skill) }}>{isOpen ? t('collapse') : t('details')}</Button>
-        {/* Deletion is store-only: the canonical copy under S-M-C/skills is the
-            one thing this plugin owns, so it is the only thing it destroys. A
-            native skill is deleted by migrating it in first; a registered one
-            by 取消登记, which drops the record and leaves the copy where it
-            lives. */}
-        {skill.group === 'stored'
-          ? (
-            <ConfirmButton
-              variant="danger"
-              label={t('delete')}
-              confirmLabel={t('confirmDelete')}
-              disabled={isBusy}
-              onConfirm={() => { skills.remove(skill) }}
-            />
-          )
-          : null}
       </div>
-      {isOpen ? <SkillDetail detail={skills.detail} path={skill.path} fallback={skill.description} t={t} /> : null}
+      {isOpen
+        ? (
+          <div className={css.detail}>
+            <DetailActions skill={skill} skills={skills} t={t} />
+            <SkillDetail detail={skills.detail} path={skill.path} fallback={skill.description} t={t} />
+          </div>
+        )
+        : null}
     </div>
   )
 }
@@ -425,6 +424,46 @@ interface SkillDetailProps {
 }
 
 /** Expanded SKILL.md preview for one row. */
+/**
+ * The row's rare actions, shown only once the row is open.
+ *
+ * These are the same operations the row used to carry beside its primary one.
+ * Moving them here is what let a row read as "a skill with one switch" instead
+ * of "a skill with four buttons" — and the destructive ones now sit a scroll
+ * away from the line the pointer travels along, which is where they belong.
+ */
+function DetailActions({ skill, skills, t }: SkillRowProps) {
+  const isBusy = skills.busyPath === skill.path
+  return (
+    <div className={css.inline} style={{ marginBottom: 8 }}>
+      {skill.group === 'native' && skill.level === 'user'
+        ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
+        : null}
+      {skill.group === 'registered'
+        ? <Button disabled={isBusy} onClick={() => { skills.unregister(skill) }}>{t('btnUnregister')}</Button>
+        : null}
+      {skill.untracked === true
+        ? <Button disabled={isBusy} onClick={() => { skills.verify(skill) }}>{t('btnVerify')}</Button>
+        : null}
+      {/* Deletion is store-only: the canonical copy under S-M-C/skills is the
+          one thing this plugin owns, so it is the only thing it destroys. A
+          native skill is deleted by migrating it in first; a registered one by
+          取消登记, which drops the record and leaves the copy where it lives. */}
+      {skill.group === 'stored'
+        ? (
+          <ConfirmButton
+            variant="danger"
+            label={t('delete')}
+            confirmLabel={t('confirmDelete')}
+            disabled={isBusy}
+            onConfirm={() => { skills.remove(skill) }}
+          />
+        )
+        : null}
+    </div>
+  )
+}
+
 function SkillDetail({ detail, path, fallback, t }: SkillDetailProps) {
   const d = detail && detail.path === path ? detail.data : null
   return (
