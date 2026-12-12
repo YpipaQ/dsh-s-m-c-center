@@ -31,6 +31,7 @@
  * listener is registered through the plugin context whose teardown removes it.
  * @module
  */
+import type { Context } from '@deepseek-ai/cordis';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import type { SkillsManager } from '../skills/index.ts';
 import type { AgentLike } from './tools.ts';
@@ -110,15 +111,17 @@ export declare function nextCatalogDecision<T extends {
  * the conversation never enabled is a refusal that says how to get it, which
  * is what makes the panel's switch real beyond visibility.
  *
- * @param skills - the manager the registrations resolve through.
- */
-export declare function buildShadowSkillTool(skills: SkillsManager): import("@deepseek-ai/dsh-tools").ToolDefinition;
-/**
- * Entries this conversation's catalog should show, with the scan cached.
+ * **Names this manager cannot see still load.** dsh merges in-process providers
+ * whose bodies live in package `assets/` and are absent from every skill root,
+ * so a directory scan can never enumerate them (see `native-skills.ts`).
+ * dsh owns those bodies and has already decided they are model-invocable; the
+ * gate therefore treats "dsh offers it" as an authorization it must not
+ * second-guess. Only a name that *neither* source knows is refused.
  *
- * The cache key is workspace + selection, so a flip recomputes exactly once
- * and every untouched turn after it is a map lookup.
+ * @param skills - the manager the registrations resolve through.
+ * @param ctx - plugin context, used to reach dsh's own skill registry.
  */
+export declare function buildShadowSkillTool(skills: SkillsManager, ctx: Context): import("@deepseek-ai/dsh-tools").ToolDefinition;
 export declare function catalogEntriesFor(agent: AgentLike, skills: SkillsManager): CatalogEntry[];
 /**
  * Register our catalog publisher on the plugin context.
@@ -127,7 +130,5 @@ export declare function catalogEntriesFor(agent: AgentLike, skills: SkillsManage
  * replaces our frame, and never throws into the step: a catalog hiccup must
  * not fail the turn, so everything is wrapped.
  */
-export declare function attachSmcCatalog(ctx: {
-    on(event: string, listener: unknown): unknown;
-}, skills: SkillsManager): void;
+export declare function attachSmcCatalog(ctx: Pick<Context, 'on'>, skills: SkillsManager): void;
 //# sourceMappingURL=shadow.d.ts.map

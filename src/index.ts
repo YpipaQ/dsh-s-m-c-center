@@ -84,7 +84,7 @@ export function apply(ctx: Context, _config?: ConfigShape): void {
 // The shadow `skill` tool rides the same fiber: its agent-scoped same-name
 // registration is what turns dsh's own machine-wide catalog off, and our
 // own publication (below) replaces it with the conversation's picks.
-const bindings = new SkillBindings({ shadowTool: buildShadowSkillTool(skills) })
+const bindings = new SkillBindings({ shadowTool: buildShadowSkillTool(skills, ctx) })
 // Our catalog publisher: one <available_skills> frame with exactly what this
 // conversation publishes — the selection plus the index skill, nothing else.
 attachSmcCatalog(ctx, skills)

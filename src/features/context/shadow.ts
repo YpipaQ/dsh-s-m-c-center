@@ -33,6 +33,7 @@
  */
 
 import { createHash } from 'node:crypto'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { renderSkillContent } from '@deepseek-ai/dsh-skill'
@@ -40,6 +41,7 @@ import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
 import type { SkillsManager } from '../skills/index.ts'
 import { INDEX_NAME, buildIndexSkill, catalogEntriesOf } from '../skills/catalog.ts'
 import { readSelection } from './engine.ts'
+import { loadNativeSkill } from './native-skills.ts'
 import type { AgentLike } from './tools.ts'
 
 /** Message-source kind of our catalog frames — deliberately not dsh's. */
@@ -226,9 +228,17 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
  * the conversation never enabled is a refusal that says how to get it, which
  * is what makes the panel's switch real beyond visibility.
  *
+ * **Names this manager cannot see still load.** dsh merges in-process providers
+ * whose bodies live in package `assets/` and are absent from every skill root,
+ * so a directory scan can never enumerate them (see `native-skills.ts`).
+ * dsh owns those bodies and has already decided they are model-invocable; the
+ * gate therefore treats "dsh offers it" as an authorization it must not
+ * second-guess. Only a name that *neither* source knows is refused.
+ *
  * @param skills - the manager the registrations resolve through.
+ * @param ctx - plugin context, used to reach dsh's own skill registry.
  */
-export function buildShadowSkillTool(skills: SkillsManager) {
+export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
   return defineTool({
     name: 'skill',
     description: 'Load the full instructions for an available skill. Call this with the exact skill name from the session skill catalog before acting on a task that names or clearly matches that skill.',
@@ -261,23 +271,38 @@ export function buildShadowSkillTool(skills: SkillsManager) {
         )
       }
       const rows = skills.listSkills(workspace)
-      let registration: SkillRegistration | undefined
       if (name === INDEX_NAME) {
-        registration = buildIndexSkill(rows, [...enabled])
-      } else {
-        const slug = rows.find((row) => row.name === name)?.slug
-        if (slug === undefined || slug === '') {
-          throw new Error(`skill "${name}" is unknown or no longer available`)
+        const index = buildIndexSkill(rows, [...enabled])
+        return {
+          name: index.name,
+          provider: index.source,
+          ...(index.resourceBase !== undefined ? { resourceBase: { ...index.resourceBase } } : {}),
+          content: index.content,
         }
-        registration = skills.resolveRegistration(slug)
       }
-      if (registration === undefined) throw new Error(`skill "${name}" is unknown or no longer available`)
-      return {
-        name: registration.name,
-        provider: registration.source,
-        ...(registration.resourceBase !== undefined ? { resourceBase: { ...registration.resourceBase } } : {}),
-        content: registration.content,
+      // Ours first: a skill this manager adopted keeps its store copy, which is
+      // the body the user sees in the panel. Falling through to dsh only when
+      // the name is not ours is what keeps one skill from having two bodies.
+      const slug = rows.find((row) => row.name === name)?.slug
+      const registration: SkillRegistration | undefined =
+        slug === undefined || slug === '' ? undefined : skills.resolveRegistration(slug)
+      if (registration !== undefined) {
+        return {
+          name: registration.name,
+          provider: registration.source,
+          ...(registration.resourceBase !== undefined ? { resourceBase: { ...registration.resourceBase } } : {}),
+          content: registration.content,
+        }
       }
+      // Not ours: dsh's in-process providers own the rest. Only a name that
+      // neither source offers is genuinely unknown.
+      const native = await loadNativeSkill(ctx, name, {
+        cwd: workspace,
+        scope: agent,
+        signal: exec.signal,
+      })
+      if (native !== undefined) return native
+      throw new Error(`skill "${name}" is unknown or no longer available`)
     },
     presentCall(args: { name: string }) {
       return { card: 'generic' as const, title: `Load skill ${args.name}`, kind: 'read' as const, rawInput: args.name }
@@ -298,6 +323,21 @@ const lastPublished = new WeakMap<AgentLike, { workspace: string; selection: str
  * The cache key is workspace + selection, so a flip recomputes exactly once
  * and every untouched turn after it is a map lookup.
  */
+/** One step decision, as loosely as this listener touches it. */
+interface StepDecision {
+  kind: string
+  messages?: readonly unknown[]
+}
+
+/** What one `agent/pre-step` decision looks like to this listener. */
+type PreStepNext = () => Promise<StepDecision>
+
+/** The `agent/pre-step` listener signature this listener implements. */
+type PreStepListener = (
+  payload: { agent: AgentLike },
+  next: PreStepNext,
+) => Promise<StepDecision>
+
 export function catalogEntriesFor(agent: AgentLike, skills: SkillsManager): CatalogEntry[] {
   const workspace = agent?.session?.header?.cwd ?? ''
   const selected = readSelection(agent?.id ?? '').selected
@@ -318,10 +358,19 @@ export function catalogEntriesFor(agent: AgentLike, skills: SkillsManager): Cata
  * replaces our frame, and never throws into the step: a catalog hiccup must
  * not fail the turn, so everything is wrapped.
  */
-export function attachSmcCatalog(ctx: { on(event: string, listener: unknown): unknown }, skills: SkillsManager): void {
-  ctx.on('agent/pre-step', async (
+export function attachSmcCatalog(ctx: Pick<Context, 'on'>, skills: SkillsManager): void {
+  // `ctx.on` is generic over `keyof Events`, so a hand-written
+  // `{ on(event: string, ...) }` shape stops being assignable the moment
+  // cordis tightens that overload (it did, 4.0.2 -> 4.2.0). This single cast
+  // is the honest version of the old duck type: the event name and the
+  // listener's two parameters are stated exactly, and nothing else is widened.
+  const listen = ctx.on as unknown as (
+    event: 'agent/pre-step',
+    listener: PreStepListener,
+  ) => unknown
+  listen('agent/pre-step', async (
     { agent }: { agent: AgentLike },
-    next: () => Promise<{ kind: string; messages?: unknown[] }>,
+    next: PreStepNext,
   ) => {
     const decision = await next()
     if (decision.kind === 'reject') return decision

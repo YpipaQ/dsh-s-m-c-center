@@ -42,6 +42,30 @@ const row = (over: Partial<SkillSummary>): SkillSummary => ({
   slug: over.slug ?? over.name ?? 'x', ...over,
 })
 
+/**
+ * A plugin context whose dsh registry owns the given skills.
+ *
+ * This is the shape that broke: `dsh-badge` and friends live in package
+ * `assets/`, so `listSkills` never returns them and the old gate called
+ * them unknown even though dsh had already advertised them to the model.
+ * @param names - native skills, by name, with the body to hand back.
+ * @returns a stand-in Context whose `get('skills')` answers from that table.
+ */
+function ctxWithNative(names: Record<string, { content: string; provider: string }>) {
+  return {
+    get: (service: string) =>
+      service !== 'skills' ? undefined : {
+        async get(name: string) {
+          const entry = names[name]
+          return entry === undefined ? undefined : { name, invocation: { model: true, user: true }, ...entry }
+        },
+        async list() {
+          return Object.keys(names).map((name) => ({ name, invocation: { model: true, user: true } }))
+        },
+      },
+  } as never
+}
+
 describe('catalogEntriesOf', () => {
   it('an empty selection publishes the index and nothing else', () => {
     const entries = catalogEntriesOf([row({ name: 'linked-skill', slug: 'linked-skill' })], [])
@@ -141,9 +165,14 @@ describe('shadow skill tool', () => {
     agent: { id, session: { header: { cwd: home } } } as unknown as AgentLike,
   })
 
+  /** A plugin context with no dsh skill registry — the pre-0.3.0 behaviour. */
+  const noNative = { get: () => undefined } as never
+
+
+
   it('loads a skill the conversation enabled', async () => {
     writeSelection({ sessionId: '_default', selected: ['enabled'], updatedAt: '' })
-    const tool = buildShadowSkillTool(spyManager())
+    const tool = buildShadowSkillTool(spyManager(), noNative)
 
     const result = await tool.execute({ name: 'enabled' }, agent('session-1') as never) as { content: string }
 
@@ -153,18 +182,89 @@ describe('shadow skill tool', () => {
 
   it('refuses a skill the conversation never enabled, with the way out', async () => {
     writeSelection({ sessionId: '_default', selected: ['enabled'], updatedAt: '' })
-    const tool = buildShadowSkillTool(spyManager())
+    const tool = buildShadowSkillTool(spyManager(), noNative)
 
     await expect(tool.execute({ name: 'other' }, agent('session-1') as never)).rejects.toThrow(/not enabled/)
   })
 
   it('the index loads even with an empty selection', async () => {
-    const tool = buildShadowSkillTool(spyManager())
+    const tool = buildShadowSkillTool(spyManager(), noNative)
 
     const result = await tool.execute({ name: 'smc-skill-index' }, agent('session-1') as never) as { name: string }
 
     expect(result.name).toBe('smc-skill-index')
     expect(existsSync(home)).toBe(true)
+  })
+})
+
+/**
+ * dsh's in-process providers own skills this manager cannot see.
+ *
+ * Their bodies live in package `assets/`, never in a skill root, so
+ * `listSkills` cannot return them and the old gate refused them as
+ * "unknown or no longer available" — while dsh was at the same time listing
+ * them in the catalog it publishes to the model. Ten skills were visible and
+ * one was loadable. The gate now falls through to dsh's own registry, and
+ * these cases pin that: a native name loads, ours still wins when both exist,
+ * and a name neither source knows is still refused.
+ */
+describe('shadow skill tool reaching dsh native skills', () => {
+  const agent = (id: string): { agent: AgentLike } => ({
+    agent: { id, session: { header: { cwd: home } } } as unknown as AgentLike,
+  })
+
+  /** A manager owning one stored skill, plus nothing else. */
+  function ownManager(): SkillsManager {
+    return {
+      listSkills: () => [row({ name: 'enabled', description: 'enabled skill', slug: 'enabled' })],
+      resolveRegistration: () => ({
+        name: 'enabled', description: 'enabled skill', content: 'body of enabled',
+        source: 'runtime', resourceBase: { kind: 'directory', path: '/store/enabled' },
+      }),
+    } as unknown as SkillsManager
+  }
+
+  it('loads a dsh native skill the manager cannot see', async () => {
+    writeSelection({ sessionId: '_default', selected: ['dsh-badge'], updatedAt: '' })
+    const ctx = ctxWithNative({ 'dsh-badge': { content: '# badge body', provider: 'dsh-skill-badge' } })
+    const tool = buildShadowSkillTool(ownManager(), ctx)
+
+    const result = await tool.execute({ name: 'dsh-badge' }, agent('session-1') as never) as {
+      content: string; provider: string
+    }
+
+    expect(result.content).toBe('# badge body')
+    expect(result.provider).toBe('dsh-skill-badge')
+  })
+
+  it('prefers this manager\'s own body when both sources know the name', async () => {
+    writeSelection({ sessionId: '_default', selected: ['enabled'], updatedAt: '' })
+    const ctx = ctxWithNative({ enabled: { content: 'body from dsh', provider: 'native' } })
+    const tool = buildShadowSkillTool(ownManager(), ctx)
+
+    const result = await tool.execute({ name: 'enabled' }, agent('session-1') as never) as { content: string }
+
+    // The store copy is what the user sees in the panel; dsh must not shadow it.
+    expect(result.content).toBe('body of enabled')
+  })
+
+  it('still refuses a name neither source knows', async () => {
+    writeSelection({ sessionId: '_default', selected: ['ghost'], updatedAt: '' })
+    const ctx = ctxWithNative({ 'dsh-badge': { content: 'b', provider: 'p' } })
+    const tool = buildShadowSkillTool(ownManager(), ctx)
+
+    await expect(tool.execute({ name: 'ghost' }, agent('session-1') as never))
+      .rejects.toThrow(/unknown or no longer available/)
+  })
+
+  it('keeps the selection gate in front of dsh native skills', async () => {
+    writeSelection({ sessionId: '_default', selected: [], updatedAt: '' })
+    const ctx = ctxWithNative({ 'dsh-badge': { content: 'b', provider: 'p' } })
+    const tool = buildShadowSkillTool(ownManager(), ctx)
+
+    // Visible to the model is not the same as enabled for this conversation.
+    await expect(tool.execute({ name: 'dsh-badge' }, agent('session-1') as never))
+      .rejects.toThrow(/not enabled/)
   })
 })
 
