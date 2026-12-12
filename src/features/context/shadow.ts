@@ -264,12 +264,6 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
       const agent = exec.agent
       const workspace = agent?.session?.header?.cwd ?? ''
       const enabled = new Set(readSelection(agent?.id ?? '').selected)
-      // The index rides every publish, so it loads even with an empty selection.
-      if (name !== INDEX_NAME && !enabled.has(name)) {
-        throw new Error(
-          `skill "${name}" is not enabled in this conversation. Ask the user to enable it, or enable it yourself with the skill_select tool; skill_query lists what exists.`,
-        )
-      }
       const rows = skills.listSkills(workspace)
       if (name === INDEX_NAME) {
         const index = buildIndexSkill(rows, [...enabled])
@@ -287,6 +281,14 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
       const registration: SkillRegistration | undefined =
         slug === undefined || slug === '' ? undefined : skills.resolveRegistration(slug)
       if (registration !== undefined) {
+        // The panel's per-conversation switch governs *our* skills only: they
+        // are linked into dsh's roots, so dsh lists them, and this gate is what
+        // makes "linked but not picked" mean "visible, not loadable".
+        if (!enabled.has(name)) {
+          throw new Error(
+            `skill "${name}" is not enabled in this conversation. Ask the user to enable it, or enable it yourself with the skill_select tool; skill_query lists what exists.`,
+          )
+        }
         return {
           name: registration.name,
           provider: registration.source,
@@ -294,8 +296,13 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
           content: registration.content,
         }
       }
-      // Not ours: dsh's in-process providers own the rest. Only a name that
-      // neither source offers is genuinely unknown.
+      // Not ours: dsh's in-process providers own the rest, and this plugin
+      // never manages them — they are absent from every skill root, so the
+      // panel cannot list them and `skill_select` can never select them
+      // (`resolveRegistration` has nothing to resolve). Applying our switch to
+      // them would mean refusing every one of them forever, which is exactly
+      // the bug this fall-through fixes. dsh has already decided they are
+      // model-invocable, so let dsh's own policy stand.
       const native = await loadNativeSkill(ctx, name, {
         cwd: workspace,
         scope: agent,

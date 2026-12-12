@@ -225,7 +225,10 @@ describe('shadow skill tool reaching dsh native skills', () => {
   }
 
   it('loads a dsh native skill the manager cannot see', async () => {
-    writeSelection({ sessionId: '_default', selected: ['dsh-badge'], updatedAt: '' })
+    // Nothing is selected: a native skill can never *be* selected, because
+    // `skill_select` resolves slugs through this manager and the manager only
+    // knows what is on disk. Applying the switch to it would refuse it forever.
+    writeSelection({ sessionId: '_default', selected: [], updatedAt: '' })
     const ctx = ctxWithNative({ 'dsh-badge': { content: '# badge body', provider: 'dsh-skill-badge' } })
     const tool = buildShadowSkillTool(ownManager(), ctx)
 
@@ -257,13 +260,14 @@ describe('shadow skill tool reaching dsh native skills', () => {
       .rejects.toThrow(/unknown or no longer available/)
   })
 
-  it('keeps the selection gate in front of dsh native skills', async () => {
+  it('keeps the selection gate in front of skills this manager owns', async () => {
     writeSelection({ sessionId: '_default', selected: [], updatedAt: '' })
     const ctx = ctxWithNative({ 'dsh-badge': { content: 'b', provider: 'p' } })
     const tool = buildShadowSkillTool(ownManager(), ctx)
 
-    // Visible to the model is not the same as enabled for this conversation.
-    await expect(tool.execute({ name: 'dsh-badge' }, agent('session-1') as never))
+    // Our skills are linked into dsh's roots, so dsh lists them; the switch is
+    // what turns "visible" into "loadable" for exactly those.
+    await expect(tool.execute({ name: 'enabled' }, agent('session-1') as never))
       .rejects.toThrow(/not enabled/)
   })
 })
