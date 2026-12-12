@@ -2,13 +2,25 @@
  * Reading skills from dsh's own registry.
  *
  * SMC sees the four skill *roots* on disk. dsh additionally merges in-process
- * providers — `dsh-skill-badge`, `dsh-skill-office`,
- * `dsh-plugin-recommendations`, `dsh-creation-recommendations`,
- * `dsh-agent-preset`, `dsh-experimental-inspector` — whose bodies live in npm
- * package `assets/` and never touch the filesystem. A manager that only walks
- * directories therefore cannot name them, cannot register them (the registry
- * drops a duplicate, and the provider already owns the layer), and could not
- * load them either.
+ * providers whose bodies live in npm packages, and a manager that only walks
+ * directories cannot name them: it cannot register them either (the registry
+ * drops a duplicate, and the provider already owns the layer).
+ *
+ * Those providers are **not one layer**, which matters for anything that tries
+ * to list them:
+ *
+ * - the global layer — `dsh-skill-badge`, `dsh-skill-office`,
+ *   `dsh-plugin-recommendations`, `dsh-experimental-inspector`. A snapshot
+ *   taken without a `scope` sees exactly these.
+ * - a scoped layer, mounted by an agent preset — `dsh-doc` and
+ *   `dsh-upgrade-plugin` (owned by `dsh-creation-recommendations`). They load
+ *   under an agent's scope and are **absent from the global snapshot**, so a
+ *   panel that lists without a scope will not show them. That is a limitation
+ *   of the listing, not of loading.
+ *
+ * Loading is scope-tolerant: {@link loadNativeSkill} passes the calling agent
+ * as `scope`, so both layers resolve, which is why the two preset skills load
+ * even though the panel cannot list them.
  *
  * This module owns both halves of that gap:
  *
