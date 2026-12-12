@@ -41,6 +41,7 @@ import type { SkillRegistration } from '@deepseek-ai/dsh-skill'
 import type { SkillsManager } from '../skills/index.ts'
 import { INDEX_NAME, buildIndexSkill, catalogEntriesOf, mergeCatalog } from '../skills/catalog.ts'
 import { loadDshCatalog, loadNativeSkill } from './native-skills.ts'
+import { groupOf } from './skill-groups.ts'
 import { readSelection } from './engine.ts'
 import type { AgentLike } from './tools.ts'
 import { oneLine } from '../../shared/text.ts'
@@ -260,7 +261,10 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
       const workspace = agent?.session?.header?.cwd ?? ''
       const enabled = new Set(readSelection(agent?.id ?? '').selected)
       const rows = skills.listSkills(workspace)
-      if (name === INDEX_NAME) {
+      // Three groups, three policies — the split lives in `./skill-groups.ts`
+      // so the loader, the catalog and the panel cannot drift apart.
+      const group = groupOf(name, new Set(rows.map((row) => row.name)), INDEX_NAME)
+      if (group === 'virtual') {
         const index = buildIndexSkill(rows, [...enabled])
         return {
           name: index.name,
@@ -269,16 +273,14 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
           content: index.content,
         }
       }
-      // Ours first: a skill this manager adopted keeps its store copy, which is
-      // the body the user sees in the panel. Falling through to dsh only when
-      // the name is not ours is what keeps one skill from having two bodies.
+      // External: a skill this manager adopted keeps its store copy, which is
+      // the body the user sees in the panel. This is the only group the switch
+      // governs — they are linked into dsh's roots, so dsh lists them, and this
+      // gate is what turns "linked but not picked" into "not loadable".
       const slug = rows.find((row) => row.name === name)?.slug
       const registration: SkillRegistration | undefined =
         slug === undefined || slug === '' ? undefined : skills.resolveRegistration(slug)
-      if (registration !== undefined) {
-        // The panel's per-conversation switch governs *our* skills only: they
-        // are linked into dsh's roots, so dsh lists them, and this gate is what
-        // makes "linked but not picked" mean "visible, not loadable".
+      if (group === 'external' && registration !== undefined) {
         if (!enabled.has(name)) {
           throw new Error(
             `skill "${name}" is not enabled in this conversation. Ask the user to enable it, or enable it yourself with the skill_select tool; skill_query lists what exists.`,
@@ -291,19 +293,21 @@ export function buildShadowSkillTool(skills: SkillsManager, ctx: Context) {
           content: registration.content,
         }
       }
-      // Not ours: dsh's in-process providers own the rest, and this plugin
-      // never manages them — they are absent from every skill root, so the
-      // panel cannot list them and `skill_select` can never select them
-      // (`resolveRegistration` has nothing to resolve). Applying our switch to
-      // them would mean refusing every one of them forever, which is exactly
-      // the bug this fall-through fixes. dsh has already decided they are
-      // model-invocable, so let dsh's own policy stand.
-      const native = await loadNativeSkill(ctx, name, {
-        cwd: workspace,
-        scope: agent,
-        signal: exec.signal,
-      })
-      if (native !== undefined) return native
+      // Native: dsh's own providers own the rest, and this plugin never
+      // manages them — they are absent from every root we scan, so the panel
+      // cannot list them and `skill_select` can never pick them. The rule for
+      // this group is "not managed, pass through": dsh already decided they are
+      // model-invocable, so refusing them here was never a choice, only a bug.
+      if (group === 'native') {
+        const native = await loadNativeSkill(ctx, name, {
+          cwd: workspace,
+          scope: agent,
+          signal: exec.signal,
+        })
+        if (native !== undefined) return native
+      }
+      // An `external` row that resolves to no body is a stale selection entry,
+      // not something dsh ever offered, so it is genuinely unavailable.
       throw new Error(`skill "${name}" is unknown or no longer available`)
     },
     presentCall(args: { name: string }) {
@@ -388,13 +392,18 @@ export function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>
       // from erasing the frame the model already has.
       const fromDsh = await loadDshCatalog(ctx, { cwd: workspace, scope: agent })
       const ours = catalogEntriesFor(agent, skills)
-      // The switch decides what the model is *shown*. dsh lists every linked
-      // skill regardless of the pick, so a skill of ours that was not selected
-      // has to be withheld here; native skills are not ours to withhold.
+      // The same three policies decide what the model is *shown*: external
+      // skills appear only while switched on, native and virtual always. dsh
+      // lists every linked skill regardless of the pick, so the withholding has
+      // to happen here — otherwise the switch would have no visible effect.
       const ownRows = skills.listSkills(workspace)
       const picked = new Set(readSelection(agent?.id ?? '').selected)
       const withheld = ownRows
-        .filter((row) => row.slug !== undefined && row.slug !== '' && !picked.has(row.name) && !picked.has(row.slug))
+        .filter((row) => row.slug !== undefined && row.slug !== '')
+        .filter((row) => !picked.has(row.name) && !picked.has(row.slug ?? ''))
+        // The index is virtual, not external: it is shown and loadable always.
+        // It has no row of its own, but a guard costs nothing and pins the rule.
+        .filter((row) => row.name !== INDEX_NAME)
         .map((row) => row.name)
       const entries = fromDsh === undefined ? ours : mergeCatalog(fromDsh, ours, withheld)
       const nextMessages = nextCatalogDecision(messages, entries, history)
