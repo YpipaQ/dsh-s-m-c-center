@@ -149,7 +149,7 @@ The guide tab can also switch on **announce to agent**, which describes the plug
 ## 🚀 Install
 
 > **Requirements**: DeepSeek Harness **`>= 0.3.0-alpha.1`** (all `@deepseek-ai/*` packages release together); Node `^22.19.0 || >=24`.
-> Status: **fully tested end-to-end on `0.3.0-alpha.1`** — build, type-check, both plugin halves, every plugin route and the settings UI. Earlier releases were verified on `0.2.1-alpha.1`, `0.2.0-rc.1`, `0.1.7-rc.2`, `0.1.6-alpha.1/2` and `0.1.5-rc.2`.
+> Status: **host half and build verified on `0.3.0-alpha.1`** — type-check, `pnpm build`, the plugin's agent tools, its routes and its skill loading, plus a live mount in an isolated profile. The **client half is unchanged since `0.2.9` (byte-identical `lib/client.js`)** and was verified there; this release carries no client-side change. Earlier releases were verified end-to-end on `0.2.1-alpha.1`, `0.2.0-rc.1`, `0.1.7-rc.2`, `0.1.6-alpha.1/2` and `0.1.5-rc.2`.
 > **The desktop build is supported too** — the plugin only uses dsh's host/client plugin interfaces and does not depend on the CLI form factor; verified working on the desktop build.
 
 > **Install it as a normal package — never as a junction.** A junction breaks resolution of dependencies (`schemastery` / `react` and friends) and makes the package name disagree with `cordis.patch.yml`; either one stops DSH from starting.
