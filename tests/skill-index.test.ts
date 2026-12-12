@@ -143,4 +143,30 @@ describe('mergeCatalog', () => {
   it('falls back to the name when neither source describes it', () => {
     expect(mergeCatalog([entry('a', '')], [])[0]?.description).toBe('a')
   })
+
+  it('withholds a skill the conversation did not pick', () => {
+    // The switch decides what the model is SHOWN. dsh lists every linked skill
+    // whether or not it was picked, so without this the switch would have no
+    // visible effect at all on the catalog the model reads.
+    const merged = mergeCatalog(
+      [entry('picked'), entry('unpicked'), entry('dsh-badge')],
+      [entry('picked')],
+      ['unpicked'],
+    )
+
+    expect(merged.map((e) => e.name)).toEqual(['picked', 'dsh-badge'])
+  })
+
+  it('leaves native skills alone when the hide list names only our own', () => {
+    // The caller builds the hide list from `listSkills`, which can only return
+    // skills this manager owns. A native skill has no row there, so it never
+    // appears in the list and is never withheld.
+    const merged = mergeCatalog(
+      [entry('dsh-badge'), entry('office'), entry('unpicked-own')],
+      [],
+      ['unpicked-own'],
+    )
+
+    expect(merged.map((e) => e.name)).toEqual(['dsh-badge', 'office'])
+  })
 })

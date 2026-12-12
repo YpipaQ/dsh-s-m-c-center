@@ -148,12 +148,20 @@ export function catalogEntriesOf(
 export function mergeCatalog(
   fromDsh: readonly { name: string; description: string }[],
   ours: readonly { name: string; description: string }[],
+  hidden: readonly string[] = [],
 ): { name: string; description: string }[] {
   const described = new Map(ours.map((entry) => [entry.name, entry.description]))
+  const withheld = new Set(hidden)
   const merged: { name: string; description: string }[] = []
   const seen = new Set<string>()
   for (const entry of fromDsh) {
     if (seen.has(entry.name)) continue
+    // The conversation switch decides what this conversation is *shown*, and
+    // dsh lists every linked skill whether or not it was picked. A skill of
+    // ours that was not selected is therefore withheld here — that is the one
+    // place this plugin can make the switch mean something, because dsh's own
+    // catalog no longer goes quiet when we shadow the tool.
+    if (withheld.has(entry.name)) continue
     seen.add(entry.name)
     const fallback = described.get(entry.name)
     merged.push({

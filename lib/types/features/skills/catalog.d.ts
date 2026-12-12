@@ -60,7 +60,7 @@ export declare function mergeCatalog(fromDsh: readonly {
 }[], ours: readonly {
     name: string;
     description: string;
-}[]): {
+}[], hidden?: readonly string[]): {
     name: string;
     description: string;
 }[];

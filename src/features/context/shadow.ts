@@ -388,7 +388,15 @@ export function attachSmcCatalog(ctx: Pick<Context, 'on'> & Pick<Context, 'get'>
       // from erasing the frame the model already has.
       const fromDsh = await loadDshCatalog(ctx, { cwd: workspace, scope: agent })
       const ours = catalogEntriesFor(agent, skills)
-      const entries = fromDsh === undefined ? ours : mergeCatalog(fromDsh, ours)
+      // The switch decides what the model is *shown*. dsh lists every linked
+      // skill regardless of the pick, so a skill of ours that was not selected
+      // has to be withheld here; native skills are not ours to withhold.
+      const ownRows = skills.listSkills(workspace)
+      const picked = new Set(readSelection(agent?.id ?? '').selected)
+      const withheld = ownRows
+        .filter((row) => row.slug !== undefined && row.slug !== '' && !picked.has(row.name) && !picked.has(row.slug))
+        .map((row) => row.name)
+      const entries = fromDsh === undefined ? ours : mergeCatalog(fromDsh, ours, withheld)
       const nextMessages = nextCatalogDecision(messages, entries, history)
       if (nextMessages === undefined) return decision
       return { ...decision, messages: nextMessages }
