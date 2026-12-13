@@ -109,6 +109,25 @@ export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProp
 
         <div className={css.docH1}>{t('guideDataH')}</div>
         <div className={css.descWrap}>{t('guideDataP')}</div>
+
+        {/* The plugin's own switch. It belongs with the explanation, not with
+            the management tabs (it changes nothing those tabs manage) and not
+            with the uninstall block (where it read as an uninstall step). */}
+        <div className={css.docH1}>{t('announceTitle')}</div>
+        <div className={css.inline}>
+          <Switch
+            checked={settings.value?.announceToAgent ?? false}
+            disabled={settings.loading || settings.saving || settings.value === null}
+            onChange={settings.toggleAnnounce}
+            label={settings.loading
+              ? t('announceReading')
+              : (settings.value?.announceToAgent === true ? t('announceOnState') : t('announceOffState'))}
+          />
+        </div>
+        <div className={css.descWrap}>
+          {settings.value?.announceToAgent === true ? t('announceOnNote') : t('announceOffNote')}
+        </div>
+        {settings.error ? <ErrorText>{settings.error}</ErrorText> : null}
       </div>
 
       <div className={css.section}>
@@ -151,24 +170,6 @@ export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProp
               </div>
             </>
           )}
-
-        {/* The plugin's own switch, kept out of the management tabs: it does
-            not change what the tabs manage, only what the model is told. */}
-        <div className={css.groupH}>{t('announceTitle')}</div>
-        <div className={css.inline}>
-          <Switch
-            checked={settings.value?.announceToAgent ?? false}
-            disabled={settings.loading || settings.saving || settings.value === null}
-            onChange={settings.toggleAnnounce}
-            label={settings.loading
-              ? t('announceReading')
-              : (settings.value?.announceToAgent === true ? t('announceOnState') : t('announceOffState'))}
-          />
-        </div>
-        <div className={css.descWrap}>
-          {settings.value?.announceToAgent === true ? t('announceOnNote') : t('announceOffNote')}
-        </div>
-        {settings.error ? <ErrorText>{settings.error}</ErrorText> : null}
 
         <div className={css.groupH}>{t('uninstallFilesTitle')}</div>
         <div className={css.descWrap}>{t('uninstallFilesNote')}</div>

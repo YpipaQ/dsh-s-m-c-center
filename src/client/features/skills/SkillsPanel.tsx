@@ -124,11 +124,16 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
                 debugging detail, so it lives on the line's title rather than
                 taking a line of its own. The old copy restated the heading's
                 own subject and then explained the relay table at length. */}
+            {/* Three things, three lines: what the block decides, which list
+                the switches belong to, and the refresh. Sharing one row made
+                the sentence, the label and the button read as one run-on. */}
+            <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
+              {t('contextNote')}
+            </div>
             <div className={css.inline}>
-              <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
-                {t('contextNote')}
-              </div>
-              <span className={css.note}>{t('contextDefaultItem')}</span>
+              {/* No second label: the sentence above already says these are the
+                  new conversation's defaults, and repeating it just added a
+                  line to read before reaching the switches. */}
               <Button onClick={contexts.reload}>{t('refresh')}</Button>
             </div>
             {contexts.message ? <ErrorText>{contexts.message}</ErrorText> : null}
