@@ -216,7 +216,8 @@ export class SkillBindings {
     }
     if (binding.done === undefined) {
       // The wait returned but the callback never ran: the injected service is
-      // missing. Reporting success here is the BUG-2/BUG-3 lie in a new place.
+      // missing. Reporting success here would be the same false positive that
+      // two earlier revisions shipped.
       return { applied: false, error: ERROR_UNAVAILABLE, registered: [], missing }
     }
     return { applied: true, registered: binding.done, missing }

@@ -107,7 +107,7 @@ misleading TS7006 "implicitly any" errors.
 - **Unified store** (everything we own): `~/.dsh/S-M-C/` — `skills/` (canonical skill copies + `index.json`), `mcp.json` (active), `mcp-archive.json` (archived), `cli.json`. Override the whole root with `$DSH_STORE_ROOT`; override the dsh home with `$DSH_HOME`.
 - Credentials/headers in `mcp*.json` are **plaintext** — keep them at `0600`.
 
-## Present (this repo has a source tree)
+## Working with this source tree
 
 Because this repo ships `src/` **and** the built `lib/`, it legitimately carries `tsconfig.json`,
 `tsdown.config.ts`, and a `typecheck` script. `tests/` is a **vitest** suite (`pnpm exec vitest run`);
