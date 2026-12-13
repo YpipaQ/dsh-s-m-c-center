@@ -63,27 +63,34 @@ export function CliPanel({ cli, t }: CliPanelProps) {
                           virtual hint row hides both switch and probe — neither
                           means anything for a row without an executable. */}
                       {isVirtual ? null : (
-                        <Switch
-                          checked={entry.enabled}
-                          onChange={() => { cli.toggle(entry) }}
-                          label={t(cliAnnounceLabel(entry.enabled))}
-                        />
-                      )}
-                      {isVirtual ? null : <Button onClick={() => { cli.view(entry.name) }}>{isOpen ? t('collapse') : t('probe')}</Button>}
-                      {/* "Remove from the list", not "delete": the executable
-                          stays on the system, and calling it delete made a
-                          bookkeeping action read as if it would uninstall the
-                          tool. */}
-                      {isRegistry
-                        ? (
-                          <ConfirmButton
-                            variant="danger"
-                            label={t('btnUntrackCli')}
-                            confirmLabel={t('confirmUntrackCli')}
-                            onConfirm={() => { cli.remove(entry) }}
+                        <div className={css.actions}>
+                          {/* The caption stays here and only here: 公告 / 隐藏 is
+                              the one switch on the page whose track alone cannot
+                              say what it decides (it does not start or stop the
+                              tool), so the word is the label rather than a
+                              repetition. */}
+                          <Switch
+                            checked={entry.enabled}
+                            onChange={() => { cli.toggle(entry) }}
+                            label={t(cliAnnounceLabel(entry.enabled))}
                           />
-                        )
-                        : null}
+                          <Button onClick={() => { cli.view(entry.name) }}>{isOpen ? t('collapse') : t('probe')}</Button>
+                          {/* "Remove from the list", not "delete": the executable
+                              stays on the system, and calling it delete made a
+                              bookkeeping action read as if it would uninstall the
+                              tool. */}
+                          {isRegistry
+                            ? (
+                              <ConfirmButton
+                                variant="danger"
+                                label={t('btnUntrackCli')}
+                                confirmLabel={t('confirmUntrackCli')}
+                                onConfirm={() => { cli.remove(entry) }}
+                              />
+                            )
+                            : null}
+                        </div>
+                      )}
                     </div>
                     {isOpen && cli.detail ? <CliDetailPane detail={cli.detail} t={t} /> : null}
                   </div>

@@ -130,8 +130,12 @@ export interface SwitchProps {
   checked: boolean
   onChange: () => void
   disabled?: boolean
-  /** Caption shown next to the track. */
-  label: ReactNode
+  /**
+   * Caption shown next to the track. Optional: a switch that sits in a row whose
+   * heading already says what it decides needs no word beside it, and the word
+   * then only made the row wider.
+   */
+  label?: ReactNode
 }
 
 /** Checkbox styled as a toggle switch. */
@@ -139,7 +143,7 @@ export function Switch({ checked, onChange, disabled, label }: SwitchProps) {
   return (
     <label className={css.switch}>
       <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} role="switch" />
-      <span>{label}</span>
+      {label ? <span>{label}</span> : null}
     </label>
   )
 }

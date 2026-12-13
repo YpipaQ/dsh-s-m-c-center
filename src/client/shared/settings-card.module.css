@@ -202,10 +202,6 @@
   border-radius: var(--r-md);
   background: var(--fill-1);
   transition: border-color 0.12s, background 0.12s;
-  /* A fully-loaded skill row (2 badges + switch + up to 5 buttons) cannot fit
-     one line in a narrow panel: wrap the trailing actions onto the next line
-     instead of squeezing the name column down to one character per line. */
-  flex-wrap: wrap;
 }
 
 .row:hover {
@@ -213,24 +209,46 @@
   background: var(--fill-2);
 }
 
+/* A row whose switch is on. The name takes the accent and the row gets a
+   hairline in it, which is the cue the sidebar's conversation-skills window
+   already uses — so "which ones are on" is answered by the eye before any
+   switch is read, and the two surfaces that show the same list agree. */
+.rowOn {
+  border-color: var(--accent);
+}
+
+.rowOn .name {
+  color: var(--accent);
+}
+
 .row + .row {
   margin-top: var(--sp-2);
 }
 
-.main {
-  flex: 1 1 auto;
-  /* Never below a readable name width: the shrink that `min-width: 0` allowed
-     turned long skill names into vertical letter stacks. */
-  min-width: 200px;
+/* A row's trailing controls, kept together and pushed to the right edge — the
+   same place the switch sits in the session-default rows, so every row in the
+   page answers "where are the controls" the same way. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  margin-left: auto;
 }
 
-/* A skill row's head (name + description) claims the whole line.
-   `.main` sizes itself to its content, so a *short* description left room for
-   the badges beside the name while a long one pushed them onto the action line
-   — the same list rendered two different ways. Reserving the line for the head
-   makes every row read the same: name, description, then badges + actions. */
-.rowHead {
-  flex: 1 1 100%;
+/* Inside the group the group itself is what pushes right, so the switch must
+   not push again — otherwise it drifts away from the buttons it belongs to. */
+.actions .switch {
+  margin-left: 0;
+}
+
+.main {
+  flex: 1 1 auto;
+  /* The one row on this page that yields width. It may shrink to nothing,
+     because what it holds wraps: a long skill name and a two-line description
+     both break rather than push the controls off the row. That is the whole
+     point — the controls stay on the line they belong to, at every panel
+     width, instead of dropping to a second line the reader has to find. */
   min-width: 0;
 }
 
@@ -261,7 +279,7 @@
   margin-top: 2px;
   color: var(--muted);
   font-size: 12px;
-  /* Two lines, then ellipsis. One line cut every real description mid-word
+/* Two lines, then ellipsis. One line cut every real description mid-word
      ("…DuckDB 数…"), which reads as a rendering fault rather than a summary;
      two lines fit the sentence that tells the reader what the skill does, and
      still bound the row. The full text stays available in the detail view. */
@@ -299,11 +317,8 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  /* The label (注入 / 隐藏) is a fixed two characters: never let the row
-     squeeze it. As a flex item it could be compressed until the text was
-     clipped, and on a narrow row it wrapped to the far left of the next
-     line; `flex: none` + `margin-left: auto` keeps it whole and, when the
-     row does wrap, right-aligned where the eye expects the control. */
+  /* `flex: none` + `margin-left: auto` keeps the control whole and, when the
+     row wraps, right-aligned where the eye expects the control. */
   flex: none;
   margin-left: auto;
 }
@@ -774,10 +789,6 @@ textarea.inputMono {
 /* ------------------------------------------------------------- responsive */
 
 @media (max-width: 720px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
   .inputGrow {
     min-width: 100%;
   }

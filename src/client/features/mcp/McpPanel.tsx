@@ -91,20 +91,23 @@ export function McpPanel({ mcp, t }: McpPanelProps) {
                           </div>
                           {s.error ? <ErrorText>{s.error}</ErrorText> : null}
                         </div>
-                        {/* No label: the switch is the label. A word beside it
-                            either repeated the badge ("已启用") or named an
-                            action the switch already performs. */}
-                        <Switch
-                          checked={s.enabled}
-                          onChange={() => { mcp.toggle(s) }}
-                          label={s.archived ? t('badgeArchive') : ''}
-                        />
-                        <ConfirmButton
-                          variant="danger"
-                          label={t('delete')}
-                          confirmLabel={t('confirmDelete')}
-                          onConfirm={() => { mcp.remove(s) }}
-                        />
+                        {/* The controls sit together at the right edge, the
+                            same place every other row on this page puts them.
+                            No caption beside the switch: an archived row already
+                            says so in its name and shows 未连接, and a word there
+                            was a third statement of the same thing. */}
+                        <div className={css.actions}>
+                          <Switch
+                            checked={s.enabled}
+                            onChange={() => { mcp.toggle(s) }}
+                          />
+                          <ConfirmButton
+                            variant="danger"
+                            label={t('delete')}
+                            confirmLabel={t('confirmDelete')}
+                            onConfirm={() => { mcp.remove(s) }}
+                          />
+                        </div>
                       </div>
                     )
                   })}

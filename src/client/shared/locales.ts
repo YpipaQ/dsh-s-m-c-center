@@ -66,8 +66,6 @@ export type SkillsMcpKey =
   | 'cliVirtualTitle'
   | 'cliVirtualHint'
   | 'skillList'
-  | 'groupNative'
-  | 'groupStored'
   | 'groupRegistered'
   | 'groupProvided'
   | 'providedHint'
@@ -140,8 +138,6 @@ export type SkillsMcpKey =
   | 'archive'
   | 'btnLink'
   | 'btnUnlink'
-  | 'tipLink'
-  | 'tipUnlink'
   | 'btnMigrate'
   | 'btnUnregister'
   | 'btnVerify'
@@ -211,11 +207,8 @@ export type SkillsMcpKey =
   | 'listCount'
   | 'contextTitle'
   | 'contextNote'
-  | 'contextDefaultItem'
   | 'contextCount'
   | 'contextNoCandidates'
-  | 'injectOn'
-  | 'injectOff'
   | 'contextTableNote'
   | 'msgContextApplied'
   | 'msgContextLive'
@@ -323,8 +316,6 @@ export const zh: Record<SkillsMcpKey, string> = {
   cliVirtualTitle: '关于本列表',
   cliVirtualHint: '这里自动发现技能自带的 CLI（scripts/run-cli），也可在下方登记系统命令；每一行都可删除或设为「隐藏」。本行只是说明，可随时删除。',
   skillList: '技能列表',
-  groupNative: '原生',
-  groupStored: '储存库',
   groupRegistered: '已登记',
   groupProvided: '原生技能（dsh 自带）',
   providedHint: '由 dsh 自身提供，正文在安装包里，不归本插件管理：不能联接、迁移或删除，始终可供模型加载。另有少数技能按 Agent 预设挂载，不在全局清单里，因此这里列不全，但它们同样可以加载。',
@@ -397,8 +388,6 @@ export const zh: Record<SkillsMcpKey, string> = {
   archive: '已归档',
   btnLink: '联接',
   btnUnlink: '断开',
-  tipLink: '在技能目录里建立联接，AI 立刻能看到它',
-  tipUnlink: '移除联接；技能正本仍留在储存库，随时可重新联接',
   btnMigrate: '迁移入库',
   btnUnregister: '取消登记',
   btnVerify: '验证',
@@ -468,11 +457,8 @@ export const zh: Record<SkillsMcpKey, string> = {
   listCount: '共 {n} 个',
   contextTitle: '会话默认',
   contextNote: '新对话默认带上哪些技能。单个对话可在左栏「会话技能」里另行增删。',
-  contextDefaultItem: '新对话默认技能',
   contextCount: '默认 {n} 项',
   contextNoCandidates: '还没有已联接的技能',
-  injectOn: '带上',
-  injectOff: '不带',
   contextTableNote: '存于 {path}',
   msgContextApplied: '已保存，本会话共注入 {n} 个技能（{state}）',
   msgContextLive: '已即时生效',
@@ -576,8 +562,6 @@ export const en: Record<SkillsMcpKey, string> = {
   cliVirtualTitle: 'About this list',
   cliVirtualHint: 'Skill-wrapped CLIs (scripts/run-cli) are discovered automatically; register system commands below. Every row can be deleted or set to hidden — this row is just the note, delete it whenever you like.',
   skillList: 'Skills',
-  groupNative: 'Native',
-  groupStored: 'Stored',
   groupRegistered: 'Registered',
   groupProvided: 'Native skills (shipped with dsh)',
   providedHint: 'Provided by dsh itself, bodies inside its packages. Not managed here: no linking, migration or deletion, and always available to the model. A few skills mount per Agent preset instead of globally, so this list is not exhaustive — they load all the same.',
@@ -650,8 +634,6 @@ export const en: Record<SkillsMcpKey, string> = {
   archive: 'Archived',
   btnLink: 'Link',
   btnUnlink: 'Disconnect',
-  tipLink: 'Create the link in the skills directory so the agent sees it at once',
-  tipUnlink: 'Remove the link; the canonical copy stays in the store and can be linked again',
   btnMigrate: 'Move to store',
   btnUnregister: 'Unregister',
   btnVerify: 'Verify',
@@ -721,11 +703,8 @@ export const en: Record<SkillsMcpKey, string> = {
   listCount: '{n} total',
   contextTitle: 'Session default',
   contextNote: 'Which skills a new conversation starts with. Add or remove for one conversation in the sidebar\'s Conversation skills.',
-  contextDefaultItem: 'Default skills for new conversations',
   contextCount: '{n} by default',
   contextNoCandidates: 'No linked skills (enable one in the skill list below to create the link)',
-  injectOn: 'Injected',
-  injectOff: 'Hidden',
   contextTableNote: 'All of the above lives in one relay table, read by both this page and the sidebar: {path}',
   msgContextApplied: 'Saved; {n} skill(s) injected for this conversation ({state})',
   msgContextLive: 'applied live',

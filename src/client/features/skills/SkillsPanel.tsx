@@ -2,8 +2,8 @@
  * Skills tab view — one list, four groups.
  *
  * Every row shows which of the four groups it belongs to (native / stored /
- * registered / the link state as its own flag) and offers exactly the
- * operations its group allows:
+ * registered — the group heading above it says which, so the row does not
+ * repeat it) and offers exactly the operations its group allows:
  *
  * - native:      迁移入库 (canonical copy → store, link back in place)
  * - stored:      联接 / 删除 (the canonical copy goes — the only delete)
@@ -25,8 +25,7 @@ import { useState } from 'react'
 import { Badge, Button, ConfirmButton, EmptyState, ErrorText, Loading, Switch } from '../../shared/ui.tsx'
 import type { UseSkillsResult } from './useSkills.ts'
 import type { UseContextsResult } from './useContexts.ts'
-import { format, shortText } from '../../shared/format.ts'
-import type { SkillGroup } from '../../../shared/protocol/index.ts'
+import { format } from '../../shared/format.ts'
 import type { SkillsMcpKey, Translate } from '../../shared/locales.ts'
 import css from '../../shared/settings-card.module.css'
 
@@ -36,21 +35,13 @@ export interface SkillsPanelProps {
   t: Translate
 }
 
-/** Locale key per group badge. */
-const GROUP_KEY: Record<SkillGroup, SkillsMcpKey> = {
-  native: 'groupNative',
-  stored: 'groupStored',
-  registered: 'groupRegistered',
-}
-
 /** Skills tab. */
 export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
   return (
     <div className={css.panel}>
-      {/* Order is by how often a reader needs it: the list they came for, then
-          the two things they came for rarely, each folded to one quiet line.
-          The header row carries the count, so "how many do I have" is answered
-          before anything is expanded. */}
+      {/* What can be acted on comes first, in the order a reader needs it: the
+          list they came for, then the two blocks they rarely open. The one
+          block nothing can be done to — dsh's own skills — closes the page. */}
       <div className={css.inline}>
         <div className={css.hGrow}>
           {t('skillList')}
@@ -65,8 +56,8 @@ export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
       <SkillList skills={skills} t={t} />
 
       <ContextSection contexts={contexts} t={t} />
-      <ProvidedSection skills={skills} t={t} />
       <RegisterSection skills={skills} t={t} />
+      <ProvidedSection skills={skills} t={t} />
     </div>
   )
 }
@@ -120,20 +111,13 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
       {open
         ? (
           <div className={css.section}>
-            {/* One sentence says what this block decides; the storage path is a
-                debugging detail, so it lives on the line's title rather than
-                taking a line of its own. The old copy restated the heading's
-                own subject and then explained the relay table at length. */}
-            {/* Three things, three lines: what the block decides, which list
-                the switches belong to, and the refresh. Sharing one row made
-                the sentence, the label and the button read as one run-on. */}
-            <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
-              {t('contextNote')}
-            </div>
+            {/* One line: the sentence saying what this block decides, with the
+                refresh beside it. The storage path is a debugging detail, so it
+                lives on the sentence's title rather than taking a line. */}
             <div className={css.inline}>
-              {/* No second label: the sentence above already says these are the
-                  new conversation's defaults, and repeating it just added a
-                  line to read before reaching the switches. */}
+              <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
+                {t('contextNote')}
+              </div>
               <Button onClick={contexts.reload}>{t('refresh')}</Button>
             </div>
             {contexts.message ? <ErrorText>{contexts.message}</ErrorText> : null}
@@ -141,25 +125,31 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
               {contexts.candidates.length === 0
                 ? <div className={css.note}>{t('contextNoCandidates')}</div>
                 : contexts.candidates.map((skill) => {
-                  const slug = skill.slug ?? ''
-                  const on = contexts.checked[slug] === true
-                  return (
-                    <div key={slug || skill.path} className={css.row}>
-                      <div className={css.main}>
-                        <div className={css.name}><span className={css.nameText}>{skill.name}</span></div>
-                        {skill.description.trim() === ''
-                          ? null
-                          : <div className={css.desc}>{shortText(skill.description)}</div>}
+                    const slug = skill.slug ?? ''
+                    const on = contexts.checked[slug] === true
+                    return (
+                      // The same row shape as the skill list above, and the same
+                      // cue for "on" the sidebar panel uses: the name takes the
+                      // accent, so the eye answers "which" without reading each
+                      // switch.
+                      <div key={slug || skill.path} className={on ? css.row + ' ' + css.rowOn : css.row}>
+                        <div className={css.main}>
+                          <div className={css.name}><span className={css.nameText}>{skill.name}</span></div>
+                          {skill.description.trim() === ''
+                            ? null
+                            : <div className={css.desc}>{skill.description}</div>}
+                        </div>
+                        {/* No caption beside the track: the sentence above says
+                            what these switches decide, and a word on each one
+                            only repeated it. */}
+                        <Switch
+                          checked={on}
+                          disabled={contexts.busySlug === slug}
+                          onChange={() => { contexts.toggle(slug) }}
+                        />
                       </div>
-                      <Switch
-                        checked={on}
-                        disabled={contexts.busySlug === slug}
-                        onChange={() => { contexts.toggle(slug) }}
-                        label={on ? t('injectOn') : t('injectOff')}
-                      />
-                    </div>
-                  )
-                })}
+                    )
+                  })}
             </div>
           </div>
         )
@@ -168,7 +158,6 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
   )
 }
 
-/** Pick-a-directory flow for registering external skills (copies stay put). */
 /**
  * What dsh itself provides, listed for reference only.
  *
@@ -177,6 +166,9 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
  * could honestly offer. They are here because the loader has always served
  * them and a reader had no way to see that — the panel used to show only what
  * it manages, which reads as "these are all the skills there are".
+ *
+ * It is also the last block on the page: nothing here can be acted on, so it
+ * sits below everything that can.
  * @param props.skills - the tab controller; only `provided` is used.
  * @param props.t - translator.
  */
@@ -199,15 +191,15 @@ function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
             <div className={css.desc}>{t('providedHint')}</div>
             {rows.map((row) => (
               <div key={row.name} className={css.row}>
-                <div className={css.rowHead}>
+                <div className={css.main}>
                   <div className={css.name}>
                     <span className={css.nameText}>{row.name}</span>
                     {!row.modelInvocable && <Badge>{t('providedNotModel')}</Badge>}
                   </div>
-                </div>
-                <div className={css.desc}>
-                  {row.description}
-                  {row.provider !== '' ? ` — ${row.provider}` : ''}
+                  <div className={css.desc}>
+                    {row.description}
+                    {row.provider !== '' ? ` — ${row.provider}` : ''}
+                  </div>
                 </div>
               </div>
             ))}
@@ -218,6 +210,7 @@ function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
   )
 }
 
+/** Pick-a-directory flow for registering external skills (copies stay put). */
 function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
   const scan = skills.scan
   const [open, setOpen] = useState(false)
@@ -247,7 +240,6 @@ function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
         <Button
           onClick={skills.chooseDir}
           disabled={scan.pickerUnavailable}
-          title={scan.pickerUnavailable ? t('msgPickerUnavailable') : undefined}
         >
           {t('chooseFolder')}
         </Button>
@@ -327,9 +319,10 @@ function rowFlagKey(skill: UseSkillsResult['filtered'][number]): SkillsMcpKey | 
 }
 
 /**
- * One row: the group badge and exactly the operations the row's group allows.
- * The source is not badged — every row in a group comes from the same place, so
- * the pill said the same thing twice; the path stays visible in 详情.
+ * One row: the name and description on the left, exactly the operations the
+ * row's group allows on the right. Nothing is badged — the heading above says
+ * which group this is and every row under it is the same, so a pill per row
+ * said it once more; the path stays visible in 详情.
  *
  * A row can be *flagged* rather than ordinary, and all three flags mean the same
  * thing to the user: this row will not work, and here is why. `untracked` is a
@@ -352,7 +345,7 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
         className={css.row}
         style={flagged ? { outline: '1px solid var(--dsh-danger, #d1242f)' } : undefined}
       >
-        <div className={css.rowHead} style={{ cursor: 'pointer' }} onClick={() => { skills.view(skill) }}>
+        <div className={css.main} style={{ cursor: 'pointer' }} onClick={() => { skills.view(skill) }}>
           <div className={css.name}>
             <span className={css.nameText}>
               {skill.name}
@@ -368,44 +361,47 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
               ? <div className={css.desc}>{describeFlag(skill, t)}</div>
               : null}
         </div>
-        <Badge>{t(GROUP_KEY[skill.group])}</Badge>
-        {/* One primary action per row, then the rest behind 详情. A row used to
-            carry up to four same-weight buttons, so "which one do I press" became
-            a reading exercise; the state-changing one now leads and everything
-            rare moved into the detail pane. */}
-        {skill.untracked === true || skill.missing === true
-          ? (
-            <Button variant="danger" disabled={isBusy} onClick={() => {
-              if (skill.untracked === true) skills.deleteUntracked(skill)
-              else skills.unregister(skill)
-            }}>
-              {skill.untracked === true ? t('btnDeleteLink') : t('btnUnregister')}
-            </Button>
-          )
-          : irregular
-            ? null
-            : skill.group === 'native'
-              // A native row's one operation is adopting it into the store —
-              // that is the whole reason it is listed, so it stays on the row.
-              // Its detail pane carries nothing else worth hiding.
-              ? (skill.level === 'user'
-                ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
-                : null)
+        {/* No group badge: the heading above the row already says which group
+            this is, and every row under it is the same. One primary action, then
+            详情 — a row used to carry up to four same-weight buttons, so "which
+            one do I press" became a reading exercise. The rare operations live in
+            the detail pane. */}
+        <div className={css.actions}>
+          {skill.untracked === true || skill.missing === true
+            ? (
+              <Button variant="danger" disabled={isBusy} onClick={() => {
+                if (skill.untracked === true) skills.deleteUntracked(skill)
+                else skills.unregister(skill)
+              }}>
+                {skill.untracked === true ? t('btnDeleteLink') : t('btnUnregister')}
+              </Button>
+            )
+            : irregular
+              ? null
+              : skill.group === 'native'
+                // A native row's one operation is adopting it into the store —
+                // that is the whole reason it is listed, so it stays on the row.
+                // Its detail pane carries nothing else worth hiding.
+                ? (skill.level === 'user'
+                  ? <Button disabled={isBusy} onClick={() => { skills.migrate(skill) }}>{t('btnMigrate')}</Button>
+                  : null)
               : (skill.linked
-                ? (
-                  // Neutral, not red: unlinking removes a *link*, and the body
-                  // stays in the store. Red said "destructive" and made readers
-                  // hesitate over a reversible one-click action.
-                  <Button disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
-                    {t('btnUnlink')}
-                  </Button>
-                )
-                : (
-                  <Button variant="success" disabled={isBusy} title={t('tipLink')} onClick={() => { skills.link(skill) }}>
-                    {t('btnLink')}
-                  </Button>
-                ))}
-        <Button onClick={() => { skills.view(skill) }}>{isOpen ? t('collapse') : t('details')}</Button>
+                  ? (
+                    // Neutral, not red: unlinking removes a *link*, and the body
+                    // stays in the store. Red said "destructive" and made readers
+                    // hesitate over a reversible one-click action. No tooltip: the
+                    // word already says what the click does.
+                    <Button disabled={isBusy} onClick={() => { skills.unlink(skill) }}>
+                      {t('btnUnlink')}
+                    </Button>
+                  )
+                  : (
+                    <Button variant="success" disabled={isBusy} onClick={() => { skills.link(skill) }}>
+                      {t('btnLink')}
+                    </Button>
+                  ))}
+          <Button onClick={() => { skills.view(skill) }}>{isOpen ? t('collapse') : t('details')}</Button>
+        </div>
       </div>
       {isOpen
         ? (
