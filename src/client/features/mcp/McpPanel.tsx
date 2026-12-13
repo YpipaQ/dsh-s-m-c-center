@@ -67,7 +67,8 @@ export function McpPanel({ mcp, t }: McpPanelProps) {
               ? <Loading t={t} />
               : mcp.servers.length === 0
                 ? <EmptyState title={mcp.total === 0 ? t('emptyMcp') : t('emptyMcpMatch')} />
-                : mcp.servers.map((s) => {
+                : <div className={css.card}>
+                  {mcp.servers.map((s) => {
                     // An unknown runtime status falls back to the raw id rather
                     // than to a translated placeholder key that does not exist.
                     const statusKey = MCP_STATUS_LABEL[s.status]
@@ -111,6 +112,7 @@ export function McpPanel({ mcp, t }: McpPanelProps) {
                       </div>
                     )
                   })}
+                </div>}
           </div>
         )
         : (

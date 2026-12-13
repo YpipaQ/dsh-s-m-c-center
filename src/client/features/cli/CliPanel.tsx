@@ -39,12 +39,13 @@ export function CliPanel({ cli, t }: CliPanelProps) {
           ? <Loading t={t} />
           : cli.entries.length === 0
             ? <EmptyState title={cli.total === 0 ? t('emptyCli') : t('emptyCliMatch')} />
-            : cli.entries.map((entry) => {
+            : <div className={css.card}>
+              {cli.entries.map((entry) => {
                 const isOpen = cli.detail !== null && cli.detail.name === entry.name
                 const isRegistry = entry.source === 'registry'
                 const isVirtual = entry.virtual === true
                 return (
-                  <div key={entry.name}>
+                  <div key={entry.name} className={css.rowGroup}>
                     <div className={css.row}>
                       <div className={css.main} style={{ cursor: 'pointer' }} onClick={() => { cli.view(entry.name) }}>
                         <div className={css.name}>
@@ -96,24 +97,29 @@ export function CliPanel({ cli, t }: CliPanelProps) {
                   </div>
                 )
               })}
+            </div>}
       </div>
 
       <div className={css.section}>
         <div className={css.h}>{t('registerCli')}</div>
-        <div className={css.inline}>
-          <input
-            className={css.inputGrow}
-            placeholder={t('phCliName')}
-            value={cli.form.name}
-            onChange={(e) => { cli.setForm((prev) => ({ ...prev, name: e.target.value })) }}
-          />
-          <input
-            className={css.inputGrow}
-            placeholder={t('phCliCall')}
-            value={cli.form.command}
-            onChange={(e) => { cli.setForm((prev) => ({ ...prev, command: e.target.value })) }}
-          />
-          <Button variant="primary" onClick={cli.addEntry}>{t('add')}</Button>
+        <div className={css.card}>
+          <div className={css.row}>
+            <input
+              className={css.inputGrow}
+              placeholder={t('phCliName')}
+              value={cli.form.name}
+              onChange={(e) => { cli.setForm((prev) => ({ ...prev, name: e.target.value })) }}
+            />
+            <input
+              className={css.inputGrow}
+              placeholder={t('phCliCall')}
+              value={cli.form.command}
+              onChange={(e) => { cli.setForm((prev) => ({ ...prev, command: e.target.value })) }}
+            />
+            <div className={css.actions}>
+              <Button variant="primary" onClick={cli.addEntry}>{t('add')}</Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

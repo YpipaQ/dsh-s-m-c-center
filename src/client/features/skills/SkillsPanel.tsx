@@ -110,20 +110,24 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
       </button>
       {open
         ? (
-          <div className={css.section}>
+          <div className={css.collapsibleBody}>
             {/* One line: the sentence saying what this block decides, with the
                 refresh beside it. The storage path is a debugging detail, so it
                 lives on the sentence's title rather than taking a line. */}
-            <div className={css.inline}>
+            <div className={css.row}>
               <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
                 {t('contextNote')}
               </div>
-              <Button onClick={contexts.reload}>{t('refresh')}</Button>
+              <div className={css.actions}>
+                <Button onClick={contexts.reload}>{t('refresh')}</Button>
+              </div>
             </div>
             {contexts.message ? <ErrorText>{contexts.message}</ErrorText> : null}
-            <div className={css.scanList}>
-              {contexts.candidates.length === 0
-                ? <div className={css.note}>{t('contextNoCandidates')}</div>
+            {/* The candidates are rows of the same card as the sentence above,
+                so the whole block reads as one surface rather than a heading
+                with a separate list under it. */}
+            {contexts.candidates.length === 0
+              ? <div className={css.note}>{t('contextNoCandidates')}</div>
                 : contexts.candidates.map((skill) => {
                     const slug = skill.slug ?? ''
                     const on = contexts.checked[slug] === true
@@ -150,7 +154,6 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
                       </div>
                     )
                   })}
-            </div>
           </div>
         )
         : null}
@@ -187,8 +190,10 @@ function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
       </button>
       {open
         ? (
-          <div className={css.section}>
-            <div className={css.desc}>{t('providedHint')}</div>
+          <div className={css.collapsibleBody}>
+            <div className={css.row}>
+              <div className={css.descWrap}>{t('providedHint')}</div>
+            </div>
             {rows.map((row) => (
               <div key={row.name} className={css.row}>
                 <div className={css.main}>
@@ -225,59 +230,65 @@ function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
         <span className={css.collapsibleLabel}>{t('registerSkill')}</span>
       </button>
       {shown ? (
-      <div className={css.section}>
-      <div className={css.inline}>
+      <div className={css.collapsibleBody}>
+      <div className={css.row}>
         <div className={css.descWrap}>{t('registerHint')}</div>
-        <Button onClick={skills.refreshRegistry} disabled={skills.refreshing}>{t('refreshRegistry')}</Button>
+        <div className={css.actions}>
+          <Button onClick={skills.refreshRegistry} disabled={skills.refreshing}>{t('refreshRegistry')}</Button>
+        </div>
       </div>
-      <div className={css.inline}>
+      <div className={css.row}>
         <input
           className={css.inputGrow}
           placeholder={t('phRegisterDir')}
           value={scan.dir}
           onChange={(e) => { skills.setScanDir(e.target.value) }}
         />
-        <Button
-          onClick={skills.chooseDir}
-          disabled={scan.pickerUnavailable}
-        >
-          {t('chooseFolder')}
-        </Button>
-        <Button disabled={scan.busy} onClick={skills.doScan}>
-          {scan.busy ? t('scanning') : t('scanDir')}
-        </Button>
+        <div className={css.actions}>
+          <Button
+            onClick={skills.chooseDir}
+            disabled={scan.pickerUnavailable}
+          >
+            {t('chooseFolder')}
+          </Button>
+          <Button disabled={scan.busy} onClick={skills.doScan}>
+            {scan.busy ? t('scanning') : t('scanDir')}
+          </Button>
+        </div>
       </div>
-      {scan.error ? <ErrorText>{scan.error}</ErrorText> : null}
-      {scan.pickerUnavailable ? <div className={css.note}>{t('msgPickerUnavailable')}</div> : null}
+      {scan.error ? <div className={css.row}><ErrorText>{scan.error}</ErrorText></div> : null}
+      {scan.pickerUnavailable ? <div className={css.row}><div className={css.note}>{t('msgPickerUnavailable')}</div></div> : null}
+      {scan.items.map((it) => (
+        <label key={it.sourcePath} className={css.row}>
+          <input
+            type="checkbox"
+            disabled={it.oversize}
+            checked={!!scan.selected[it.sourcePath]}
+            onChange={() => { skills.toggleSelect(it.sourcePath) }}
+          />
+          <div className={css.main}>
+            <div className={css.name}>
+              <span className={css.nameText}>
+                {it.name}{it.kind === 'bundle' ? t('suffixDir') : t('suffixFile')}
+                {it.oversize ? t('suffixOversize') : ''}
+              </span>
+            </div>
+            {it.description ? <div className={css.desc}>{it.description}</div> : null}
+          </div>
+        </label>
+      ))}
       {scan.items.length > 0
         ? (
-          <div className={css.scanList}>
-            {scan.items.map((it) => (
-              <label key={it.sourcePath} className={css.row}>
-                <input
-                  type="checkbox"
-                  disabled={it.oversize}
-                  checked={!!scan.selected[it.sourcePath]}
-                  onChange={() => { skills.toggleSelect(it.sourcePath) }}
-                />
-                <div className={css.main}>
-                  <div className={css.name}>
-                    <span className={css.nameText}>
-                      {it.name}{it.kind === 'bundle' ? t('suffixDir') : t('suffixFile')}
-                      {it.oversize ? t('suffixOversize') : ''}
-                    </span>
-                  </div>
-                  {it.description ? <div className={css.desc}>{it.description}</div> : null}
-                </div>
-              </label>
-            ))}
-            <Button disabled={scan.busy} onClick={skills.doRegister}>
-              {format(t('registerSelected'), { n: Object.keys(scan.selected).length })}
-            </Button>
+          <div className={css.row}>
+            <div className={css.actions}>
+              <Button variant="primary" disabled={scan.busy} onClick={skills.doRegister}>
+                {format(t('registerSelected'), { n: Object.keys(scan.selected).length })}
+              </Button>
+            </div>
           </div>
         )
         : null}
-      {scan.note ? <div className={css.note}>{scan.note}</div> : null}
+      {scan.note ? <div className={css.row}><div className={css.note}>{scan.note}</div></div> : null}
       </div>
       ) : null}
     </div>
@@ -293,11 +304,19 @@ function SkillList({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
   return (
     <>
       {skills.groups.map((group) => (
-        <div key={group.level}>
-          <div className={css.groupH}>{group.label} ({group.items.length})</div>
-          {group.items.map((skill) => (
-            <SkillRow key={skill.path} skill={skill} skills={skills} t={t} />
-          ))}
+        <div key={group.level} className={css.section}>
+          {/* The heading names the group and counts it; the card under it holds
+              the rows. One surface per group, so a list of twenty skills reads
+              as a few objects rather than twenty boxes. */}
+          <div className={css.groupH}>
+            {group.label}
+            <span className={css.groupCount}>{group.items.length}</span>
+          </div>
+          <div className={css.card}>
+            {group.items.map((skill) => (
+              <SkillRow key={skill.path} skill={skill} skills={skills} t={t} />
+            ))}
+          </div>
         </div>
       ))}
     </>
@@ -340,11 +359,8 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
   const flagKey = rowFlagKey(skill)
 
   return (
-    <div>
-      <div
-        className={css.row}
-        style={flagged ? { outline: '1px solid var(--dsh-danger, #d1242f)' } : undefined}
-      >
+    <>
+      <div className={flagged ? css.row + ' ' + css.rowFlagged : css.row}>
         <div className={css.main} style={{ cursor: 'pointer' }} onClick={() => { skills.view(skill) }}>
           <div className={css.name}>
             <span className={css.nameText}>
@@ -406,12 +422,14 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
       {isOpen
         ? (
           <div className={css.detail}>
-            <DetailActions skill={skill} skills={skills} t={t} />
+            <div className={css.detailActions}>
+              <DetailActions skill={skill} skills={skills} t={t} />
+            </div>
             <SkillDetail detail={skills.detail} path={skill.path} fallback={skill.description} t={t} />
           </div>
         )
         : null}
-    </div>
+    </>
   )
 }
 
@@ -447,7 +465,7 @@ interface SkillDetailProps {
 function DetailActions({ skill, skills, t }: SkillRowProps) {
   const isBusy = skills.busyPath === skill.path
   return (
-    <div className={css.inline} style={{ marginBottom: 8 }}>
+    <>
       {skill.group === 'registered'
         ? <Button disabled={isBusy} onClick={() => { skills.unregister(skill) }}>{t('btnUnregister')}</Button>
         : null}
@@ -469,7 +487,7 @@ function DetailActions({ skill, skills, t }: SkillRowProps) {
           />
         )
         : null}
-    </div>
+    </>
   )
 }
 

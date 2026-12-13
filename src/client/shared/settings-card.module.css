@@ -1,67 +1,60 @@
 /* dsh-s-m-c-center — settings page + tool-management UI.
  *
- * Theme-agnostic by design: the dsh web shell owns the palette, so every surface
- * here is built from `currentColor` and translucent gray/neutral fills. That way
- * one stylesheet reads correctly on both a light and a dark shell without any
- * media query or theme hook.
+ * Styled against the host's own design system rather than a private palette.
+ * Every colour, radius and type size below is a `--dsw-*` semantic token, so
+ * this page tracks the shell's theme (light, dark, and the user's font-size
+ * preference) exactly as the host's own settings pages do. The previous sheet
+ * built its greys from `rgba(128,128,128,…)` and had to guess at every state;
+ * a token cannot be guessed wrong, because the host owns its value.
  *
  * Layout vocabulary
- *   .sectionPage -> .manager -> (.tabs, .panel) -> .section -> .row | .form
- * Class order below mirrors that tree so a component and its styling can be
- * read side by side.
+ *   .sectionPage -> .manager -> (.tabs, .panel) -> .group -> .card -> .row
+ * A group is a titled block; a card holds its rows, separated by hairlines.
+ * That is the host's settings language: one surface per topic, not one box per
+ * row — a row per box made a list of twenty skills read as twenty objects.
+ * Class order below mirrors that tree.
  */
 
 /* ------------------------------------------------------------------ tokens */
 
 .manager {
-  /* Spacing scale (4px base). */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 10px;
-  --sp-4: 12px;
-  --sp-5: 14px;
-  --sp-6: 20px;
-
-  /* Radii. */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-pill: 999px;
-
-  /* Neutral fills / hairlines, expressed as alpha over whatever the shell
-     painted underneath. */
-  --line: rgba(128, 128, 128, 0.25);
-  --line-strong: rgba(128, 128, 128, 0.38);
-  --fill-1: rgba(128, 128, 128, 0.06);
-  --fill-2: rgba(128, 128, 128, 0.12);
-  --fill-3: rgba(128, 128, 128, 0.18);
-
-  /* Muted text: a lighter alpha keeps it readable on dark shells, and on light
-     shells it still reads as secondary. */
-  --muted: rgba(128, 128, 128, 1);
-  --danger: #e5534b;
-  --danger-line: rgba(229, 83, 75, 0.42);
-  --danger-fill: rgba(229, 83, 75, 0.1);
-
-  /* Positive action (state-dependent, e.g. the uninstall page's 迁移). */
-  --ok: #3fb950;
-  --ok-line: rgba(63, 185, 80, 0.42);
-  --ok-fill: rgba(63, 185, 80, 0.1);
-
-  --focus: 0 0 0 2px rgba(128, 128, 128, 0.35);
-
-  /* The one place this sheet is not theme-neutral. A switch has to say on/off
-     at a glance, and the neutral gray could not: the checked track was
-     rgba(128,128,128,.45), which reads as "off" on a light shell and as "off"
-     on a dark one. The shell's own accent is the honest answer — the same blue
-     its links and focus rings use — with a mid-blue fallback for shells that
-     expose no accent variable. */
+  /* Fallbacks only. The host defines every one of these; a value here is what
+     renders on a shell that predates the token, never a second opinion about
+     the current one. */
+  --line: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
+  --line-strong: var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.3));
+  --line-soft: var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.1));
+  --fill: var(--dsw-alias-bg-layer-1, transparent);
+  --fill-hover: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.06));
+  --ink: var(--dsw-alias-label-primary, currentColor);
+  --ink-2: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.9));
+  --ink-3: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.75));
+  /* The host's own Switch paints its checked track with this token, so a
+     switch here is the same blue as a switch anywhere else in the shell.
+     `--dsw-alias-brand-primary` is the wrong one: on this theme it resolves
+     near black, which made "on" indistinguishable from "off". */
   --accent: var(--dsw-alias-state-business-primary, #3b6fe0);
+  --ok: var(--dsw-alias-state-success-primary, #2f9e5b);
+  --warn: var(--dsw-alias-state-warn-primary, #c98a04);
+  --danger: var(--dsw-alias-state-error-primary, #d1242f);
+  --r-xs: var(--dsw-radius-xs, 4px);
+  --r-sm: var(--dsw-radius-sm, 6px);
+  --r-md: var(--dsw-radius-md, 8px);
+  --r-lg: var(--dsw-radius-lg, 12px);
+  --r-xl: var(--dsw-radius-xl, 16px);
+
+  /* The host publishes a font-size preference on these axes; riding them is
+     what makes this page scale with the user's setting instead of pinning
+     itself to 13px. */
+  --fs-body: var(--dsh-content-font-size, 14px);
+  --fs-sub: var(--dsh-content-font-size-secondary, 13px);
 
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
-  font-size: 13px;
-  line-height: 1.5;
+  gap: 24px;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 22px;
 }
 
 /* ------------------------------------------------- settings.section page */
@@ -69,60 +62,59 @@
 .sectionPage {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: 12px;
   max-width: 1040px;
 }
 
 .pageHeading {
   margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
 }
 
 .pageIntro {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: var(--fs-sub);
 }
 
 /* -------------------------------------------------------------- tab strip */
 
 .tabs {
   display: flex;
-  gap: var(--sp-1);
-  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  border-bottom: 0.5px solid var(--line);
 }
 
 .tab,
 .tabActive {
   font: inherit;
-  color: inherit;
+  color: var(--ink-3);
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  padding: var(--sp-2) var(--sp-5);
+  padding: 8px 14px;
   margin-bottom: -1px;
   cursor: pointer;
-  opacity: 0.68;
-  transition: opacity 0.12s, border-color 0.12s, background 0.12s;
+  transition: color 0.12s, border-color 0.12s;
 }
 
 .tab:hover {
-  opacity: 0.9;
-  background: var(--fill-1);
+  color: var(--ink);
 }
 
-.tab:focus-visible {
+.tab:focus-visible,
+.tabActive:focus-visible {
   outline: none;
-  box-shadow: var(--focus);
   border-radius: var(--r-sm) var(--r-sm) 0 0;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .tabActive {
-  opacity: 1;
-  font-weight: 600;
-  border-bottom-color: currentColor;
+  color: var(--ink);
+  font-weight: 500;
+  border-bottom-color: var(--accent);
 }
 
 /* ----------------------------------------------------------- panel layout */
@@ -130,26 +122,28 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
+  gap: 24px;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 10px;
 }
 
 .h {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  line-height: 22px;
+  font-weight: 500;
 }
 
 .hGrow {
   margin: 0;
   flex: 1 1 auto;
   font-size: 14px;
-  font-weight: 600;
+  line-height: 22px;
+  font-weight: 500;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -160,35 +154,62 @@
 .count {
   font-size: 12px;
   font-weight: 400;
-  color: var(--muted);
-  /* The heading is a flex row, so the count needs its own breathing room —
-     without it "技能列表 4" reads as one word. */
-  margin-left: 2px;
+  color: var(--ink-3);
 }
 
+/* The title of one card group. It sits outside the card, in the page's own
+   ink, so a group reads as "a topic and its surface" rather than as a box
+   with a caption trapped inside it. */
 .groupH {
-  margin: var(--sp-3) 0 var(--sp-1);
+  margin: 0;
+  font-size: var(--fs-sub);
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.groupCount {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: none;
-  letter-spacing: 0.02em;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 /* Top-level heading on the guide page (one per tool family). Deliberately a
-   step larger and darker than .groupH, which is the second level, so the two
-   ranks read as an unmistakable hierarchy. */
+   step larger than .groupH, which is the second level, so the two ranks read
+   as an unmistakable hierarchy. */
 .docH1 {
   margin: 20px 0 0;
   font-size: 15px;
-  font-weight: 600;
+  line-height: 24px;
+  font-weight: 500;
 }
 
 .inline {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+/* One surface per topic. Rows inside are separated by hairlines, not by their
+   own borders: a list of twenty skills should read as one object with twenty
+   entries, which is what the host's own settings pages do. */
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--line));
+  border-radius: var(--r-xl);
+  background: var(--dsw-alias-settings-card-fill, var(--fill));
+  overflow: hidden;
+}
+
+.cardFlush {
+  border-radius: var(--r-lg);
 }
 
 /* ------------------------------------------------------------------- rows */
@@ -196,59 +217,55 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
-  transition: border-color 0.12s, background 0.12s;
+  gap: 12px;
+  padding: 12px 16px;
+  transition: background 0.12s;
+}
+
+.row + .row {
+  border-top: 0.5px solid var(--line-soft);
+}
+
+/* A row plus the pane it expands into. The pair is one entry of the card, so
+   the hairline goes below the pane, not between the row and its own detail. */
+.rowGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.rowGroup + .rowGroup {
+  border-top: 0.5px solid var(--line-soft);
+}
+
+.rowGroup > .row + .detail {
+  border-top: 0.5px solid var(--line-soft);
 }
 
 .row:hover {
-  border-color: var(--line-strong);
-  background: var(--fill-2);
+  background: var(--fill-hover);
 }
 
-/* A row whose switch is on. The name takes the accent and the row gets a
-   hairline in it, which is the cue the sidebar's conversation-skills window
-   already uses — so "which ones are on" is answered by the eye before any
-   switch is read, and the two surfaces that show the same list agree. */
-.rowOn {
-  border-color: var(--accent);
-}
-
+/* A row whose switch is on. The name takes the accent, so "which ones are on"
+   is answered by the eye before any switch is read. No border is added: the
+   card already frames the row, and a second outline made the list flicker
+   whenever a switch moved. */
 .rowOn .name {
   color: var(--accent);
 }
 
-.row + .row {
-  margin-top: var(--sp-2);
-}
-
-/* A row's trailing controls, kept together and pushed to the right edge — the
-   same place the switch sits in the session-default rows, so every row in the
-   page answers "where are the controls" the same way. */
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex: none;
-  margin-left: auto;
-}
-
-/* Inside the group the group itself is what pushes right, so the switch must
-   not push again — otherwise it drifts away from the buttons it belongs to. */
-.actions .switch {
-  margin-left: 0;
+/* A row that will not work. The name carries the warning; the reason is in the
+   row's own description line, so no outline is needed — a red box around one
+   row inside a card made the card look broken rather than the row. */
+.rowFlagged .name {
+  color: var(--danger);
 }
 
 .main {
   flex: 1 1 auto;
-  /* The one row on this page that yields width. It may shrink to nothing,
-     because what it holds wraps: a long skill name and a two-line description
-     both break rather than push the controls off the row. That is the whole
-     point — the controls stay on the line they belong to, at every panel
-     width, instead of dropping to a second line the reader has to find. */
+  /* The one part of a row that yields width. It may shrink to nothing, because
+     what it holds wraps: a long skill name and a two-line description both
+     break rather than push the controls off the row. That is the point — the
+     controls stay on the line they belong to at every panel width. */
   min-width: 0;
 }
 
@@ -260,9 +277,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 8px;
   color: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .nameText {
@@ -272,55 +289,70 @@
   word-break: break-word;
 }
 
-/* Same treatment for the description row: let a long path or summary wrap, not
-   clip. `.desc` is no longer a flex container, so it can use plain block
-   wrapping. */
+/* The secondary line. Two lines, then ellipsis: one line cut every real
+   description mid-word ("…DuckDB 数…"), which reads as a rendering fault
+   rather than a summary. The full text stays in the detail view. */
 .desc {
   margin-top: 2px;
-  color: var(--muted);
-  font-size: 12px;
-/* Two lines, then ellipsis. One line cut every real description mid-word
-     ("…DuckDB 数…"), which reads as a rendering fault rather than a summary;
-     two lines fit the sentence that tells the reader what the skill does, and
-     still bound the row. The full text stays available in the detail view. */
+  color: var(--ink-3);
+  font-size: var(--fs-sub);
+  line-height: 20px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  line-height: 1.45;
+}
+
+/* A row's trailing controls, kept together at the right edge. Every row on
+   every tab answers "where are the controls" the same way. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+/* Inside the group the group itself is what pushes right, so the switch must
+   not push again — otherwise it drifts away from the buttons it belongs to. */
+.actions .switch {
+  margin-left: 0;
 }
 
 .badge {
   flex: none;
   padding: 1px 8px;
-  border-radius: var(--r-pill);
-  background: var(--fill-3);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform, var(--fill-hover));
+  color: var(--ink-2);
   font-size: 11px;
+  line-height: 17px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .status {
   flex: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
 /* ----------------------------------------------------------------- switch */
 
+/* The host's own geometry: a 36x20 capsule with a 16px thumb, keyed off
+   `aria-checked` so the visual state cannot disagree with what assistive
+   technology reads. */
 .switch {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex: none;
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  /* `flex: none` + `margin-left: auto` keeps the control whole and, when the
-     row wraps, right-aligned where the eye expects the control. */
-  flex: none;
-  margin-left: auto;
 }
 
 .switch input {
@@ -328,50 +360,52 @@
   -webkit-appearance: none;
   position: relative;
   flex: none;
-  width: 34px;
-  height: 18px;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
   margin: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--fill-2);
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l3, var(--line-strong));
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.12s;
 }
 
 .switch input::after {
   content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
+  display: block;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--muted);
-  transition: transform 0.15s, background 0.15s;
+  background: var(--dsw-alias-switch-thumb, #fff);
+  transition: transform 0.12s ease, background 0.12s;
 }
 
 .switch input:checked {
   background: var(--accent);
-  border-color: var(--accent);
 }
 
 .switch input:checked::after {
   transform: translateX(16px);
-  background: #fff;
+  background: var(--dsw-alias-label-primary-foreground, #fff);
 }
 
 .switch input:focus-visible {
   outline: none;
-  box-shadow: var(--focus);
+  box-shadow: 0 0 0 2px var(--accent);
+  outline-offset: 2px;
 }
 
 .switch input:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
 /* ----------------------------------------------------------------- buttons */
 
+/* Sizes follow the host's control scale: `sm` is a 28px control with 8px
+   corners, which is what a row of secondary actions wants. */
 .btn,
 .btnPrimary,
 .btnDanger,
@@ -379,19 +413,31 @@
 .btnActive {
   font: inherit;
   font-size: 12px;
-  padding: var(--sp-1) var(--sp-3);
-  border: 1px solid var(--line-strong);
+  line-height: 18px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
   border-radius: var(--r-sm);
   background: transparent;
-  color: inherit;
+  color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.12s, opacity 0.12s;
 }
 
-.btn:hover,
-.btnActive:hover {
-  background: var(--fill-2);
+/* The stroke is an inset shadow, so it stays complete at fractional widths —
+   a 0.5px border would round away to nothing on a 1x display. */
+.btn,
+.btnActive {
+  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) var(--line-strong);
+}
+
+.btn:hover:not(:disabled),
+.btnActive:hover:not(:disabled) {
+  background: var(--fill-hover);
 }
 
 .btn:focus-visible,
@@ -400,7 +446,7 @@
 .btnSuccess:focus-visible,
 .btnActive:focus-visible {
   outline: none;
-  box-shadow: var(--focus);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .btn:disabled,
@@ -408,43 +454,41 @@
 .btnDanger:disabled,
 .btnSuccess:disabled,
 .btnActive:disabled {
-  opacity: 0.45;
-  cursor: default;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .btnPrimary {
-  border-color: currentColor;
-  font-weight: 600;
-  background: var(--fill-2);
+  background: var(--dsw-alias-button-primary-fill, var(--accent));
+  color: var(--dsw-alias-label-primary-foreground, #fff);
 }
 
-.btnPrimary:hover {
-  background: var(--fill-3);
+.btnPrimary:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover, var(--accent));
 }
 
 .btnDanger {
   color: var(--danger);
-  border-color: var(--danger-line);
+  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) currentColor;
 }
 
-.btnDanger:hover {
-  background: var(--danger-fill);
+.btnDanger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .btnSuccess {
   color: var(--ok);
-  border-color: var(--ok-line);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) currentColor;
+  font-weight: 500;
 }
 
-.btnSuccess:hover {
-  background: var(--ok-fill);
+.btnSuccess:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
 }
 
 .btnActive {
-  background: var(--fill-3);
-  border-color: var(--line-strong);
-  font-weight: 600;
+  background: var(--dsw-alias-interactive-bg-active, var(--fill-hover));
+  font-weight: 500;
 }
 
 /* --------------------------------------------------------------- messages */
@@ -452,13 +496,15 @@
 .error {
   color: var(--danger);
   font-size: 12px;
+  line-height: 18px;
 }
 
 .note,
 .notExposed,
 .readOnly {
-  color: var(--muted);
+  color: var(--ink-3);
   font-size: 12px;
+  line-height: 18px;
 }
 
 /* Multi-line explanatory copy: one fact per row so the reader does not have to
@@ -466,10 +512,10 @@
 .noteLines {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  color: var(--muted);
+  gap: 4px;
+  color: var(--ink-3);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 20px;
 }
 
 .noteLines > div {
@@ -477,100 +523,100 @@
 }
 
 .noteFoot {
-  padding-top: var(--sp-1);
-  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  border-top: 0.5px solid var(--line);
 }
 
 .noteLines code {
   padding: 1px 5px;
-  border-radius: var(--r-sm);
-  background: var(--fill-2);
+  border-radius: var(--r-xs);
+  background: var(--fill-hover);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }
 
 .disabledBanner {
   margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--danger-line);
-  border-radius: var(--r-md);
-  background: var(--danger-fill);
+  padding: 10px 16px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
   color: var(--danger);
   font-size: 12px;
+  line-height: 18px;
 }
 
 /* ------------------------------------------------------------- collapsible */
 
-/* Long explanatory copy folded behind one toggle row. The head is a real
-   button (keyboard reachable) styled as a quiet full-width row; the caption
-   sits on the left, the 展开/收起 action on the right so the two states do
-   not reflow the caption. */
+/* A folded block is a card whose first row is the toggle. It keeps the card
+   radius so an expanded block and a collapsed one are the same object. */
 .collapsible {
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
+  display: flex;
+  flex-direction: column;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--line));
+  border-radius: var(--r-lg);
+  background: var(--dsw-alias-settings-card-fill, var(--fill));
   overflow: hidden;
 }
 
 .collapsibleHead {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
-  padding: var(--sp-2) var(--sp-3);
+  padding: 10px 16px;
   border: none;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sub);
   text-align: left;
   cursor: pointer;
+  transition: background 0.12s;
 }
 
 .collapsibleHead:hover {
-  background: var(--fill-2);
+  background: var(--fill-hover);
 }
 
 .collapsibleHead:focus-visible {
   outline: none;
-  box-shadow: var(--focus);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .collapsibleChev {
   flex: none;
   width: 12px;
-  color: var(--muted);
+  color: var(--ink-3);
   font-size: 10px;
+  transition: transform 0.12s;
 }
 
 .collapsibleLabel {
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .collapsibleAction {
   flex: none;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
+/* What a collapsed block reveals: rows inside a card, with the same hairline
+   separation, so an expanded block is not a second layout. */
 .collapsibleBody {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  padding: 0 var(--sp-3) var(--sp-2) calc(var(--sp-3) + 18px);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
+  border-top: 0.5px solid var(--line-soft);
 }
 
 .collapsibleBody code {
   padding: 1px 5px;
-  border-radius: var(--r-sm);
-  background: var(--fill-2);
+  border-radius: var(--r-xs);
+  background: var(--fill-hover);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }
@@ -578,17 +624,16 @@
 /* ------------------------------------------------------------ uninstall page */
 
 /* The give-back page: same section vocabulary as the other tabs, plus a file
-   checklist where each path is a monospace row that can be selected as a
-   whole (user-select) so it can be pasted into a terminal. */
+   checklist where each path is a monospace row that can be selected as a whole
+   (user-select) so it can be pasted into a terminal. */
 .pathList {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 4px;
   margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--fill-2);
+  padding: 10px 16px;
+  border-radius: var(--r-lg);
+  background: var(--fill-hover);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   user-select: all;
@@ -596,19 +641,19 @@
 }
 
 .pathMain {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pathSub {
-  color: var(--muted);
+  color: var(--ink-3);
 }
 
 /* Long explanatory copy that must wrap: the description row inside a flex row
    has no width limit of its own, so give it one via the wrapping rules. */
 .descWrap {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  color: var(--ink-3);
+  font-size: var(--fs-sub);
+  line-height: 20px;
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -622,11 +667,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-1);
-  padding: 28px var(--sp-4);
-  border: 1px dashed var(--line);
-  border-radius: var(--r-md);
-  color: var(--muted);
+  gap: 4px;
+  padding: 28px 16px;
+  border: 0.5px dashed var(--line);
+  border-radius: var(--r-lg);
+  color: var(--ink-3);
   font-size: 12px;
   text-align: center;
 }
@@ -655,10 +700,9 @@
 }
 
 .emptyTitle {
-  font-size: 13px;
-  font-weight: 600;
-  color: inherit;
-  opacity: 0.85;
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .emptyHint {
@@ -668,20 +712,29 @@
 
 /* -------------------------------------------------------------- detail box */
 
+/* What an expanded row reveals. It is part of the row it belongs to, so it
+   carries no surface of its own — only an indent and the hairline that says
+   "this continues the row above". */
 .detail {
-  margin: var(--sp-1) 0 0;
-  padding: var(--sp-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
+  margin: 0;
+  padding: 4px 16px 14px 16px;
   font-size: 12px;
+  line-height: 18px;
+}
+
+.detailActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
 }
 
 .pre {
-  margin: var(--sp-2) 0 0;
-  padding: var(--sp-2);
-  border-radius: var(--r-sm);
-  background: var(--fill-2);
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-hover);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   white-space: pre-wrap;
@@ -693,30 +746,28 @@
 .scanList {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  align-items: flex-start;
-}
-
-.scanList > .row {
-  width: 100%;
-  box-sizing: border-box;
 }
 
 /* ------------------------------------------------------------------ inputs */
 
+/* The host's input geometry: a 32px control with an inset hairline, whose
+   border takes the accent while it holds focus. */
 .input,
 .inputGrow,
 .inputMono,
 .filterSelect {
   font: inherit;
-  font-size: 13px;
-  padding: 6px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--fill-1);
-  color: inherit;
+  font-size: var(--fs-body);
+  line-height: 22px;
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--dsw-alias-bg-layer-1, var(--fill));
+  color: var(--ink);
   box-sizing: border-box;
-  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) var(--dsw-alias-border-l4, var(--line-strong));
+  transition: box-shadow 0.12s;
 }
 
 .input,
@@ -732,6 +783,7 @@
 
 .inputMono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
 }
 
 .filterSelect {
@@ -739,51 +791,45 @@
   width: auto;
 }
 
-.input:hover,
-.inputGrow:hover,
-.inputMono:hover,
-.filterSelect:hover {
-  border-color: rgba(128, 128, 128, 0.5);
-}
-
 .input:focus,
 .inputGrow:focus,
 .inputMono:focus,
 .filterSelect:focus {
   outline: none;
-  border-color: rgba(128, 128, 128, 0.6);
-  background: var(--fill-2);
-  box-shadow: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .input::placeholder,
 .inputGrow::placeholder,
 .inputMono::placeholder {
-  color: var(--muted);
-  opacity: 0.75;
+  color: var(--ink-3);
 }
 
 textarea.input,
 textarea.inputMono {
   resize: vertical;
-  min-height: 34px;
+  min-height: 64px;
+  height: auto;
+  padding: 8px 10px;
+  line-height: 20px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 12px;
 }
 
 .fieldLabel {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 4px;
 }
 
 .fieldName {
   font-size: 12px;
-  color: var(--muted);
+  line-height: 18px;
+  color: var(--ink-3);
 }
 
 /* ------------------------------------------------------------- responsive */
@@ -800,17 +846,21 @@ textarea.inputMono {
 
   .tab,
   .tabActive {
-    padding: var(--sp-2) var(--sp-3);
+    padding: 8px 10px;
+  }
+
+  .row {
+    padding: 10px 12px;
   }
 }
 
 /* Guide tab: the "give it a Star" link — quiet, inherit the text ink. */
 .starLink {
   color: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
 }
 
 .starLink:hover {
-  opacity: .75;
+  opacity: 0.75;
 }
