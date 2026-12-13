@@ -109,6 +109,17 @@ export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProp
       <div className={css.section}>
         <div className={css.hGrow}>{t('panelGuide')}</div>
         <div className={css.descWrap}>{t('guideIntro')}</div>
+        {/* The ask leads the page. At the foot it sat directly under the
+            uninstall steps, where it read as "since you are about to remove
+            this, leave a Star" — the wrong moment and the wrong tone. Up here
+            it is said while the reader is still using the plugin. */}
+        <div className={css.descWrap}>
+          {t('starNoteA')}{' '}
+          <a className={css.starLink} href="https://github.com/YpipaQ/dsh-s-m-c-center" target="_blank" rel="noreferrer">
+            ⭐ Star
+          </a>{' '}
+          {t('starNoteB')}
+        </div>
       </div>
 
       {/* One card per tool family. The heading names the family; the card holds
@@ -263,13 +274,6 @@ export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProp
               <div className={css.descWrap}>{t('uninstallSettingsPath')}</div>
             </div>
           </div>
-        </div>
-        <div className={css.descWrap}>
-          {t('starNoteA')}{' '}
-          <a className={css.starLink} href="https://github.com/YpipaQ/dsh-s-m-c-center" target="_blank" rel="noreferrer">
-            ⭐ Star
-          </a>{' '}
-          {t('starNoteB')}
         </div>
       </div>
     </div>
