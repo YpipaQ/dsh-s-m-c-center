@@ -73,6 +73,8 @@ export type SkillsMcpKey =
   | 'providedHint'
   | 'providedNotModel'
   | 'registerSkill'
+  | 'registerHint'
+  | 'contextHint'
   | 'refreshRegistry'
   | 'registerSelected'
   | 'newServer'
@@ -204,6 +206,7 @@ export type SkillsMcpKey =
   | 'msgRefreshMissing'
   | 'msgRefreshPruned'
   // conversation contexts (phase two)
+  | 'listCount'
   | 'contextTitle'
   | 'contextNote'
   | 'contextDefaultItem'
@@ -265,7 +268,7 @@ export type Translate = (key: SkillsMcpKey) => string
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh: Record<SkillsMcpKey, string> = {
   title: '工具管理',
-  description: '管理技能、MCP 服务器与本地 CLI 工具（MCP 为真实连接）。',
+  description: '决定 AI 能用哪些技能和工具。',
   expand: '展开',
   collapse: '收起',
   notExposed: '当前部署未向此客户端提供该插件的设置命名空间。',
@@ -286,7 +289,7 @@ export const zh: Record<SkillsMcpKey, string> = {
   on: '开',
   off: '关',
 
-  tabSkills: 'Skills 技能',
+  tabSkills: '技能',
   tabMcp: 'MCP 服务',
   tabCli: 'CLI 工具',
   tabGuide: '使用说明',
@@ -324,7 +327,9 @@ export const zh: Record<SkillsMcpKey, string> = {
   groupProvided: '原生技能（dsh 自带）',
   providedHint: '由 dsh 自身提供，正文在安装包里，不归本插件管理：不能联接、迁移或删除，始终可供模型加载。另有少数技能按 Agent 预设挂载，不在全局清单里，因此这里列不全，但它们同样可以加载。',
   providedNotModel: '不对模型开放',
-  registerSkill: '登记外部技能（正本留在原地，仅写入登记表）',
+  registerSkill: '从文件夹添加技能',
+  registerHint: '只记录位置，不复制文件。',
+  contextHint: '新对话默认带上哪些技能。',
   refreshRegistry: '溯源刷新',
   registerSelected: '登记选中 ({n})',
   newServer: '新建 / 编辑服务器',
@@ -456,14 +461,15 @@ export const zh: Record<SkillsMcpKey, string> = {
   msgRefreshMissing: '溯源刷新：{n} 条记录的正本已失效 → ',
   msgRefreshPruned: '已清理 {n} 条无对应行的孤条记录。',
 
+  listCount: '共 {n} 个',
   contextTitle: '会话默认',
-  contextNote: '这里列出的是**已联接**的技能（真实技能目录里存在的）。注入（开）= 进入每个尚未单独配置的新对话；对话里的 agent 也能自己开关（写入该会话自己的配置）。未联接的技能不在此列。',
-  contextDefaultItem: '新会话的起始技能',
-  contextCount: '已注入 {n} 项',
-  contextNoCandidates: '没有已联接的技能（先在下方技能列表里「启用」以创建联接）',
-  injectOn: '注入',
-  injectOff: '隐藏',
-  contextTableNote: '以上状态存在一张中转配置表里（设置页与小窗读的是同一份）：{path}',
+  contextNote: '新对话默认带上哪些技能。单个对话可在左栏「会话技能」里另行增删。',
+  contextDefaultItem: '新对话默认技能',
+  contextCount: '默认 {n} 项',
+  contextNoCandidates: '还没有已联接的技能',
+  injectOn: '带上',
+  injectOff: '不带',
+  contextTableNote: '存于 {path}',
   msgContextApplied: '已保存，本会话共注入 {n} 个技能（{state}）',
   msgContextLive: '已即时生效',
   msgContextSaved: '会话未运行，下次启动生效',
@@ -513,7 +519,7 @@ export const zh: Record<SkillsMcpKey, string> = {
 /** English dictionary, checked complete against the zh key set. */
 export const en: Record<SkillsMcpKey, string> = {
   title: 'Tool Manager',
-  description: 'Manage skills, MCP servers and local CLI tools (MCP connects for real).',
+  description: 'Choose which skills and tools the AI can use.',
   expand: 'Show',
   collapse: 'Hide',
   notExposed: 'This deployment does not expose the plugin settings namespace to this client.',
@@ -572,7 +578,9 @@ export const en: Record<SkillsMcpKey, string> = {
   groupProvided: 'Native skills (shipped with dsh)',
   providedHint: 'Provided by dsh itself, bodies inside its packages. Not managed here: no linking, migration or deletion, and always available to the model. A few skills mount per Agent preset instead of globally, so this list is not exhaustive — they load all the same.',
   providedNotModel: 'not offered to the model',
-  registerSkill: 'Register external skills (copies stay put; only the ledger is written)',
+  registerSkill: 'Add a skill from a folder',
+  registerHint: 'Records the location only; no copy is made.',
+  contextHint: 'Which skills a new conversation starts with.',
   refreshRegistry: 'Refresh traceability',
   registerSelected: 'Register selected ({n})',
   newServer: 'New / edit server',
@@ -704,10 +712,11 @@ export const en: Record<SkillsMcpKey, string> = {
   msgRefreshMissing: 'Traceability refresh: {n} record(s) missing → ',
   msgRefreshPruned: 'Dropped {n} orphan record(s) with no matching row.',
 
+  listCount: '{n} total',
   contextTitle: 'Session default',
-  contextNote: 'This lists **linked** skills only — what actually sits in the skill roots. Injected (on) skills reach every new conversation without a selection of its own; the agent can also flip its own skills in-conversation (written to that conversation\'s config). Unlinked skills are not listed here.',
-  contextDefaultItem: 'Starting skills for new conversations',
-  contextCount: '{n} injected',
+  contextNote: 'Which skills a new conversation starts with. Add or remove for one conversation in the sidebar\'s Conversation skills.',
+  contextDefaultItem: 'Default skills for new conversations',
+  contextCount: '{n} by default',
   contextNoCandidates: 'No linked skills (enable one in the skill list below to create the link)',
   injectOn: 'Injected',
   injectOff: 'Hidden',

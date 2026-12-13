@@ -54,10 +54,12 @@ export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
       <div className={css.inline}>
         <div className={css.hGrow}>
           {t('skillList')}
-          {skills.total > 0 ? <span className={css.count}>{skills.total}</span> : null}
+          {skills.total > 0 ? <span className={css.count}>{format(t('listCount'), { n: skills.total })}</span> : null}
         </div>
-        <Button onClick={skills.reload} disabled={skills.refreshing}>{t('refresh')}</Button>
       </div>
+      {/* Search and refresh share one row: they are the two ways to change what
+          the list shows, and the refresh button used to float on its own line
+          with nothing to say it belonged to the list. */}
       <Toolbar skills={skills} t={t} />
       <Messages skills={skills} />
       <SkillList skills={skills} t={t} />
@@ -69,7 +71,7 @@ export function SkillsPanel({ skills, contexts, t }: SkillsPanelProps) {
   )
 }
 
-/** Search box. */
+/** Search box and refresh, on one line. */
 function Toolbar({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
   return (
     <div className={css.inline}>
@@ -79,6 +81,7 @@ function Toolbar({ skills, t }: { skills: UseSkillsResult; t: Translate }) {
         value={skills.query}
         onChange={(e) => { skills.setQuery(e.target.value) }}
       />
+      <Button onClick={skills.reload} disabled={skills.refreshing}>{t('refresh')}</Button>
     </div>
   )
 }
@@ -109,21 +112,22 @@ function ContextSection({ contexts, t }: { contexts: UseContextsResult; t: Trans
       <button type="button" className={css.collapsibleHead} onClick={() => { setOpen((v) => !v) }}>
         <span className={css.collapsibleChev}>{open ? '▾' : '▸'}</span>
         <span className={css.collapsibleLabel}>{t('contextTitle')}</span>
+        {/* The chevron already says "this opens"; a second 展开/收起 word next to
+            the count said it twice and made the two grey labels read as one
+            run-on. */}
         <span className={css.collapsibleAction}>{format(t('contextCount'), { n: contexts.defaultCount })}</span>
-        <span className={css.collapsibleAction}>{open ? t('collapse') : t('expand')}</span>
       </button>
       {open
         ? (
           <div className={css.section}>
+            {/* One sentence says what this block decides; the storage path is a
+                debugging detail, so it lives on the line's title rather than
+                taking a line of its own. The old copy restated the heading's
+                own subject and then explained the relay table at length. */}
             <div className={css.inline}>
-              <div className={css.descWrap}>{t('contextNote')}</div>
-            </div>
-            <div className={css.inline}>
-              <div className={css.descWrap}>
-                {format(t('contextTableNote'), { path: contexts.tablePath || '—' })}
+              <div className={css.descWrap} title={format(t('contextTableNote'), { path: contexts.tablePath || '—' })}>
+                {t('contextNote')}
               </div>
-            </div>
-            <div className={css.inline}>
               <span className={css.note}>{t('contextDefaultItem')}</span>
               <Button onClick={contexts.reload}>{t('refresh')}</Button>
             </div>
@@ -183,7 +187,6 @@ function ProvidedSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
         <span className={css.collapsibleChev}>{open ? '▾' : '▸'}</span>
         <span className={css.collapsibleLabel}>{t('groupProvided')}</span>
         <span className={css.collapsibleAction}>{rows.length}</span>
-        <span className={css.collapsibleAction}>{open ? t('collapse') : t('expand')}</span>
       </button>
       {open
         ? (
@@ -222,11 +225,11 @@ function RegisterSection({ skills, t }: { skills: UseSkillsResult; t: Translate 
       <button type="button" className={css.collapsibleHead} onClick={() => { setOpen((v) => !v) }}>
         <span className={css.collapsibleChev}>{shown ? '▾' : '▸'}</span>
         <span className={css.collapsibleLabel}>{t('registerSkill')}</span>
-        <span className={css.collapsibleAction}>{shown ? t('collapse') : t('expand')}</span>
       </button>
       {shown ? (
       <div className={css.section}>
       <div className={css.inline}>
+        <div className={css.descWrap}>{t('registerHint')}</div>
         <Button onClick={skills.refreshRegistry} disabled={skills.refreshing}>{t('refreshRegistry')}</Button>
       </div>
       <div className={css.inline}>
@@ -385,7 +388,10 @@ function SkillRow({ skill, skills, t }: SkillRowProps) {
                 : null)
               : (skill.linked
                 ? (
-                  <Button variant="danger" disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
+                  // Neutral, not red: unlinking removes a *link*, and the body
+                  // stays in the store. Red said "destructive" and made readers
+                  // hesitate over a reversible one-click action.
+                  <Button disabled={isBusy} title={t('tipUnlink')} onClick={() => { skills.unlink(skill) }}>
                     {t('btnUnlink')}
                   </Button>
                 )

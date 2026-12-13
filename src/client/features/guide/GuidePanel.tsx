@@ -17,9 +17,10 @@
  * the other tabs stay in step without extra fetching.
  */
 import { useState } from 'react'
-import { Button, EmptyState, ErrorText } from '../../shared/ui.tsx'
+import { Button, EmptyState, ErrorText, Switch } from '../../shared/ui.tsx'
 import type { UseMcpResult } from '../mcp/useMcp.ts'
 import type { UseSkillsResult } from '../skills/useSkills.ts'
+import type { UseManagerSettingsResult } from '../../shared/useManagerSettings.ts'
 import { api } from '../../shared/useApi.ts'
 import { errorText, format } from '../../shared/format.ts'
 import type { Translate } from '../../shared/locales.ts'
@@ -28,6 +29,8 @@ import css from '../../shared/settings-card.module.css'
 export interface GuidePanelProps {
   skills: UseSkillsResult
   mcp: UseMcpResult
+  /** The plugin's own settings; the announce switch lives here now. */
+  settings: UseManagerSettingsResult
   /** Bump the shell's refresh counter so the other tabs refetch. */
   refresh: () => void
   t: Translate
@@ -44,7 +47,7 @@ function Topic({ h, p }: { h: string; p: string }) {
 }
 
 /** Guide tab. */
-export function GuidePanel({ skills, mcp, refresh, t }: GuidePanelProps) {
+export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProps) {
   const [busy, setBusy] = useState<'rollback' | 'migrate' | 'restore' | ''>('')
   const [message, setMessage] = useState('')
 
@@ -148,6 +151,24 @@ export function GuidePanel({ skills, mcp, refresh, t }: GuidePanelProps) {
               </div>
             </>
           )}
+
+        {/* The plugin's own switch, kept out of the management tabs: it does
+            not change what the tabs manage, only what the model is told. */}
+        <div className={css.groupH}>{t('announceTitle')}</div>
+        <div className={css.inline}>
+          <Switch
+            checked={settings.value?.announceToAgent ?? false}
+            disabled={settings.loading || settings.saving || settings.value === null}
+            onChange={settings.toggleAnnounce}
+            label={settings.loading
+              ? t('announceReading')
+              : (settings.value?.announceToAgent === true ? t('announceOnState') : t('announceOffState'))}
+          />
+        </div>
+        <div className={css.descWrap}>
+          {settings.value?.announceToAgent === true ? t('announceOnNote') : t('announceOffNote')}
+        </div>
+        {settings.error ? <ErrorText>{settings.error}</ErrorText> : null}
 
         <div className={css.groupH}>{t('uninstallFilesTitle')}</div>
         <div className={css.descWrap}>{t('uninstallFilesNote')}</div>

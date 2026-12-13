@@ -1,13 +1,11 @@
 /**
- * Top-level manager shell: the announce-to-agent switch, the tab bar and the
- * active panel.
+ * Top-level manager shell: the tab bar and the active panel.
  *
  * The shell owns only navigation state (active tab, cross-tab refresh counter).
  * All data state lives in the per-tab hooks, so switching tabs is cheap and the
  * panels stay independent.
  */
 import { useCallback, useState } from 'react'
-import { Button, ErrorText, Switch } from '../shared/ui.tsx'
 import { SkillsPanel } from '../features/skills/SkillsPanel.tsx'
 import { McpPanel } from '../features/mcp/McpPanel.tsx'
 import { CliPanel } from '../features/cli/CliPanel.tsx'
@@ -46,45 +44,12 @@ export function ManagerShell({ cwd, enabled, pickDirectory, t }: ManagerShellPro
   const mcp = useMcp({ refreshKey, t })
   const cli = useCli({ cwd, refreshKey, t })
 
-  const announceOn = settings.value?.announceToAgent ?? false
-  const announceUnavailable = settings.loading || settings.saving || settings.value === null
-  // Long explanatory copy folds into the title row: the 展开/收起 toggle sits
-  // next to the title and switch, so no second "向 AI 公告" heading is needed.
-  const [notesOpen, setNotesOpen] = useState(false)
-
   return (
     <div className={css.manager}>
-      <div className={css.section} style={{ marginBottom: 12 }}>
-        <div className={css.inline}>
-          <div className={css.hGrow}>{t('announceTitle')}</div>
-          <Button onClick={() => { setNotesOpen((v) => !v) }}>
-            {notesOpen ? t('collapse') : t('expand')}
-          </Button>
-          <Switch
-            checked={announceOn}
-            disabled={announceUnavailable}
-            onChange={settings.toggleAnnounce}
-            label={settings.loading ? t('announceReading') : (announceOn ? t('announceOnState') : t('announceOffState'))}
-          />
-        </div>
-        {/* One fact per line, shown only on demand: the switch's effect, its
-            scope, and where it persists. */}
-        {notesOpen
-          ? (
-            <div className={css.noteLines}>
-              <div>{t('announceOnNote')}</div>
-              <div>{t('announceOffNote')}</div>
-              <div className={css.noteFoot}>
-                {t('persistA')} <code>settings.json</code>
-                {t('persistB')} <code>~/.dsh/S-M-C/</code>
-                {t('persistC')}
-              </div>
-            </div>
-          )
-          : null}
-        {settings.error ? <ErrorText>{settings.error}</ErrorText> : null}
-      </div>
-
+      {/* The announce switch moved to the Guide tab. It sat between the page
+          title and the tab bar, which broke the page's hierarchy: the first
+          thing a reader saw was an advanced setting about the model, not the
+          list of skills they opened this page for. */}
       <div className={css.tabs} role="tablist">
         {TABS.map((id) => (
           <button
@@ -111,7 +76,9 @@ export function ManagerShell({ cwd, enabled, pickDirectory, t }: ManagerShellPro
       {tab === 'skills' ? <SkillsPanel skills={skills} contexts={contexts} t={t} /> : null}
       {tab === 'mcp' ? <McpPanel mcp={mcp} t={t} /> : null}
       {tab === 'cli' ? <CliPanel cli={cli} t={t} /> : null}
-      {tab === 'guide' ? <GuidePanel skills={skills} mcp={mcp} refresh={bump} t={t} /> : null}
+      {tab === 'guide'
+        ? <GuidePanel skills={skills} mcp={mcp} settings={settings} refresh={bump} t={t} />
+        : null}
     </div>
   )
 }

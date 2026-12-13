@@ -153,6 +153,9 @@
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
+  /* The heading is a flex row, so the count needs its own breathing room —
+     without it "技能列表 4" reads as one word. */
+  margin-left: 2px;
 }
 
 .groupH {
@@ -250,11 +253,15 @@
   margin-top: 2px;
   color: var(--muted);
   font-size: 12px;
-  /* One line, then ellipsis — a long description must not blow up the row.
-     The full text stays available in the detail view. */
+  /* Two lines, then ellipsis. One line cut every real description mid-word
+     ("…DuckDB 数…"), which reads as a rendering fault rather than a summary;
+     two lines fit the sentence that tells the reader what the skill does, and
+     still bound the row. The full text stays available in the detail view. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
 }
 
 .badge {
