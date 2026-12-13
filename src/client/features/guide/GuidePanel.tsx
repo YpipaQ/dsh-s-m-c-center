@@ -37,12 +37,28 @@ export interface GuidePanelProps {
 }
 
 /** A second-level topic: heading plus its paragraph. */
-function Topic({ h, p }: { h: string; p: string }) {
+/**
+ * One topic inside a family card: its name, the sentence that answers "what
+ * does this control do", and any facts worth stating outright.
+ *
+ * A topic is a **row of the card**, not a heading with a paragraph under it,
+ * so a family reads as one surface with a few topics in it — the same shape
+ * the three management tabs use. Facts are a list because they are things to
+ * check off, not a paragraph to parse.
+ */
+function Topic({ h, p, facts = [] }: { h: string; p?: string; facts?: string[] }) {
   return (
-    <>
-      <div className={css.groupH}>{h}</div>
-      <div className={css.descWrap}>{p}</div>
-    </>
+    <div className={css.topic}>
+      <div className={css.topicHead}>{h}</div>
+      {p ? <div className={css.descWrap}>{p}</div> : null}
+      {facts.length > 0
+        ? (
+          <ul className={css.factList}>
+            {facts.map((fact) => <li key={fact}>{fact}</li>)}
+          </ul>
+        )
+        : null}
+    </div>
   )
 }
 
@@ -93,91 +109,161 @@ export function GuidePanel({ skills, mcp, settings, refresh, t }: GuidePanelProp
       <div className={css.section}>
         <div className={css.hGrow}>{t('panelGuide')}</div>
         <div className={css.descWrap}>{t('guideIntro')}</div>
+      </div>
 
-        <div className={css.docH1}>{t('guideSkillsH')}</div>
-        <Topic h={t('guideStoreH')} p={t('guideStoreP')} />
-        <Topic h={t('guideEnableH')} p={t('guideEnableP')} />
-        <Topic h={t('guideSessionH')} p={t('guideSessionP')} />
-
-        <div className={css.docH1}>{t('guideMcpH')}</div>
-        <Topic h={t('guideConnectH')} p={t('guideConnectP')} />
-        <Topic h={t('guideArchiveH')} p={t('guideArchiveP')} />
-
-        <div className={css.docH1}>{t('guideCliH')}</div>
-        <Topic h={t('guideDiscoverH')} p={t('guideDiscoverP')} />
-        <Topic h={t('guideAnnounceH')} p={t('guideAnnounceP')} />
-
-        <div className={css.docH1}>{t('guideDataH')}</div>
-        <div className={css.descWrap}>{t('guideDataP')}</div>
-
-        {/* The plugin's own switch. It belongs with the explanation, not with
-            the management tabs (it changes nothing those tabs manage) and not
-            with the uninstall block (where it read as an uninstall step). */}
-        <div className={css.docH1}>{t('announceTitle')}</div>
-        <div className={css.inline}>
-          <Switch
-            checked={settings.value?.announceToAgent ?? false}
-            disabled={settings.loading || settings.saving || settings.value === null}
-            onChange={settings.toggleAnnounce}
-            label={settings.loading
-              ? t('announceReading')
-              : (settings.value?.announceToAgent === true ? t('announceOnState') : t('announceOffState'))}
+      {/* One card per tool family. The heading names the family; the card holds
+          its topics as rows, so a reader scans a few surfaces instead of
+          reading one long column of prose. */}
+      <div className={css.section}>
+        <div className={css.groupH}>{t('guideSkillsH')}</div>
+        <div className={css.card}>
+          <Topic
+            h={t('guideStoreH')}
+            p={t('guideStoreP')}
+            facts={[t('guideStoreA'), t('guideStoreB'), t('guideStoreC')]}
+          />
+          <Topic h={t('guideEnableH')} p={t('guideEnableP')} />
+          <Topic
+            h={t('guideSessionH')}
+            p={t('guideSessionP')}
+            facts={[t('guideSessionA'), t('guideSessionB')]}
           />
         </div>
-        <div className={css.descWrap}>
-          {settings.value?.announceToAgent === true ? t('announceOnNote') : t('announceOffNote')}
-        </div>
-        {settings.error ? <ErrorText>{settings.error}</ErrorText> : null}
       </div>
 
       <div className={css.section}>
-        <div className={css.docH1}>{t('panelUninstall')}</div>
+        <div className={css.groupH}>{t('guideMcpH')}</div>
+        <div className={css.card}>
+          <Topic h={t('guideConnectH')} p={t('guideConnectP')} />
+          <Topic h={t('guideArchiveH')} p={t('guideArchiveP')} />
+        </div>
+      </div>
+
+      <div className={css.section}>
+        <div className={css.groupH}>{t('guideCliH')}</div>
+        <div className={css.card}>
+          <Topic
+            h={t('guideDiscoverH')}
+            p={t('guideDiscoverP')}
+            facts={[t('guideDiscoverA'), t('guideDiscoverB')]}
+          />
+        </div>
+      </div>
+
+      <div className={css.section}>
+        <div className={css.groupH}>{t('guideDataH')}</div>
+        <div className={css.card}>
+          <Topic h={t('guideDataP')} facts={[t('guideDataA'), t('guideDataB')]} />
+          <div className={css.topic}>
+            <div className={css.pathList}>
+              <div className={css.pathMain}>{storeRoot}{store === null ? '' : '/'}</div>
+              <div className={css.pathSub}>{t('uninstallFilesList')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* The plugin's own switch. It belongs with the explanation, not with the
+          management tabs (it changes nothing those tabs manage) and not with
+          the uninstall block (where it read as an uninstall step). */}
+      <div className={css.section}>
+        <div className={css.groupH}>{t('announceTitle')}</div>
+        <div className={css.card}>
+          <div className={css.row}>
+            <div className={css.main}>
+              <div className={css.descWrap}>
+                {settings.value?.announceToAgent === true ? t('announceOnNote') : t('announceOffNote')}
+              </div>
+            </div>
+            <div className={css.actions}>
+              <Switch
+                checked={settings.value?.announceToAgent ?? false}
+                disabled={settings.loading || settings.saving || settings.value === null}
+                onChange={settings.toggleAnnounce}
+                label={settings.loading
+                  ? t('announceReading')
+                  : (settings.value?.announceToAgent === true ? t('announceOnState') : t('announceOffState'))}
+              />
+            </div>
+          </div>
+          {settings.error ? <div className={css.row}><ErrorText>{settings.error}</ErrorText></div> : null}
+        </div>
+      </div>
+
+      <div className={css.section}>
+        <div className={css.hGrow}>{t('panelUninstall')}</div>
         <div className={css.descWrap}>{t('uninstallIntro')}</div>
         {message ? <ErrorText>{message}</ErrorText> : null}
         {nothingToDo
           ? <EmptyState title={t('uninstallNothing')} />
           : (
             <>
-              <div className={css.groupH}>{t('uninstallSkillsTitle')}</div>
-              <div className={css.descWrap}>{t('uninstallSkillsNote')}</div>
-              <div className={css.inline}>
-                {canRollback
+              {/* The two give-back actions share one card, because they are one
+                  job with two halves: hand the skills back, hand the MCP
+                  definitions back. Each row says what its button will do and
+                  carries the button at the right edge, like every other row. */}
+              <div className={css.card}>
+                {canRollback || canMigrate
                   ? (
-                    <Button variant="danger" disabled={busy !== ''} onClick={doRollback}>
-                      {busy === 'rollback' ? t('rollingBack') : t('rollback')}
-                    </Button>
+                    <div className={css.row}>
+                      <div className={css.main}>
+                        <div className={css.name}><span className={css.nameText}>{t('uninstallSkillsTitle')}</span></div>
+                        {/* Full text, never clamped: this button moves files
+                            back and removes links, and a reader has to see
+                            exactly what it will do before pressing it. */}
+                        <div className={css.descWrap}>{t('uninstallSkillsNote')}</div>
+                      </div>
+                      <div className={css.actions}>
+                        {canRollback
+                          ? (
+                            <Button variant="danger" disabled={busy !== ''} onClick={doRollback}>
+                              {busy === 'rollback' ? t('rollingBack') : t('rollback')}
+                            </Button>
+                          )
+                          : null}
+                        {canMigrate
+                          ? (
+                            <Button variant="success" disabled={busy !== ''} onClick={doMigrate}>
+                              {busy === 'migrate' ? t('migratingSkills') : t('migrateSkills')}
+                            </Button>
+                          )
+                          : null}
+                      </div>
+                    </div>
                   )
                   : null}
-                {canMigrate
-                  ? (
-                    <Button variant="success" disabled={busy !== ''} onClick={doMigrate}>
-                      {busy === 'migrate' ? t('migratingSkills') : t('migrateSkills')}
-                    </Button>
-                  )
-                  : null}
-              </div>
-
-              <div className={css.groupH}>{t('uninstallMcpTitle')}</div>
-              <div className={css.descWrap}>{t('uninstallMcpNote')}</div>
-              <div className={css.inline}>
                 {canRestoreMcp
                   ? (
-                    <Button variant="primary" disabled={busy !== ''} onClick={doRestore}>
-                      {busy === 'restore' ? t('restoringMcp') : t('restoreAllMcp')}
-                    </Button>
+                    <div className={css.row}>
+                      <div className={css.main}>
+                        <div className={css.name}><span className={css.nameText}>{t('uninstallMcpTitle')}</span></div>
+                        <div className={css.descWrap}>{t('uninstallMcpNote')}</div>
+                      </div>
+                      <div className={css.actions}>
+                        <Button variant="primary" disabled={busy !== ''} onClick={doRestore}>
+                          {busy === 'restore' ? t('restoringMcp') : t('restoreAllMcp')}
+                        </Button>
+                      </div>
+                    </div>
                   )
                   : null}
               </div>
             </>
           )}
 
-        <div className={css.groupH}>{t('uninstallFilesTitle')}</div>
-        <div className={css.descWrap}>{t('uninstallFilesNote')}</div>
-        <div className={css.pathList}>
-          <div className={css.pathMain}>{storeRoot}{store === null ? '' : '/'}</div>
-          <div className={css.pathSub}>{t('uninstallFilesList')}</div>
+        <div className={css.section}>
+          <div className={css.groupH}>{t('uninstallFilesTitle')}</div>
+          <div className={css.card}>
+            <div className={css.topic}>
+              <div className={css.descWrap}>{t('uninstallFilesNote')}</div>
+              <div className={css.pathList}>
+                <div className={css.pathMain}>{storeRoot}{store === null ? '' : '/'}</div>
+                <div className={css.pathSub}>{t('uninstallFilesList')}</div>
+              </div>
+              <div className={css.descWrap}>{t('uninstallSettingsPath')}</div>
+            </div>
+          </div>
         </div>
-        <div className={css.descWrap}>{t('uninstallSettingsPath')}</div>
         <div className={css.descWrap}>
           {t('starNoteA')}{' '}
           <a className={css.starLink} href="https://github.com/YpipaQ/dsh-s-m-c-center" target="_blank" rel="noreferrer">

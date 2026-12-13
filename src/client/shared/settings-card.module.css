@@ -313,6 +313,63 @@
   margin-left: auto;
 }
 
+/* ----------------------------------------------------------------- topics */
+
+/* One explanatory row of a card. It is not a `.row` because it has no controls
+   to align — the text is the whole content, so it stacks instead of sitting on
+   a single line. Same padding as a row, so a card of topics and a card of rows
+   share one rhythm. */
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.topic + .topic {
+  border-top: 0.5px solid var(--line-soft);
+}
+
+/* A topic's name. It is the first thing read, so it takes the primary ink and
+   the row's weight; the sentence under it is secondary. */
+.topicHead {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Facts a reader checks off rather than reads: what an on switch does, what an
+   off switch does, what is left untouched. A list, because a reader scans it;
+   a paragraph of the same facts reads as prose to be parsed. */
+.factList {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-sub);
+  line-height: 20px;
+}
+
+.factList > li {
+  position: relative;
+  padding-left: 14px;
+}
+
+/* A small dot rather than a bullet glyph: it marks the item without adding a
+   second ink colour to a page that already has three tiers of text. */
+.factList > li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
 /* Inside the group the group itself is what pushes right, so the switch must
    not push again — otherwise it drifts away from the buttons it belongs to. */
 .actions .switch {

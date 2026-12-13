@@ -46,10 +46,15 @@ export type SkillsMcpKey =
   | 'guideSkillsH'
   | 'guideStoreH'
   | 'guideStoreP'
+  | 'guideStoreA'
+  | 'guideStoreB'
+  | 'guideStoreC'
   | 'guideEnableH'
   | 'guideEnableP'
   | 'guideSessionH'
   | 'guideSessionP'
+  | 'guideSessionA'
+  | 'guideSessionB'
   | 'guideMcpH'
   | 'guideConnectH'
   | 'guideConnectP'
@@ -58,10 +63,12 @@ export type SkillsMcpKey =
   | 'guideCliH'
   | 'guideDiscoverH'
   | 'guideDiscoverP'
-  | 'guideAnnounceH'
-  | 'guideAnnounceP'
+  | 'guideDiscoverA'
+  | 'guideDiscoverB'
   | 'guideDataH'
   | 'guideDataP'
+  | 'guideDataA'
+  | 'guideDataB'
   | 'sourceSystem'
   | 'cliVirtualTitle'
   | 'cliVirtualHint'
@@ -292,26 +299,37 @@ export const zh: Record<SkillsMcpKey, string> = {
   panelCli: '本地 CLI 工具',
   panelUninstall: '卸载准备',
   panelGuide: '使用说明',
-  guideIntro: '本插件把 agent 的三类工具（技能 / MCP / CLI）收在一个设置页里，技能还带一层按会话注入的开关。下面按类别说明各自是怎么工作的；最下方是卸载前的准备。',
-  guideSkillsH: '技能（Skills）',
-  guideStoreH: '储存库与目录联接',
-  guideStoreP: '用户级技能的正本统一放在储存库的 skills/ 目录；各个 skills 目录里看到的是指向正本的目录联接。你不用管联接——界面上只有「启用 / 不启用」。',
-  guideEnableH: '启用 / 不启用',
-  guideEnableP: '启用 = 在对应 skills 目录注入联接，AI 立刻能用；不启用 = 移除联接，AI 完全看不到。两种情况都不改写 SKILL.md。项目级技能就地管理，仍按前言里的开关。',
-  guideSessionH: '会话技能注入',
-  guideSessionP: '「启用」之上还有一层"注入"：设置页的「会话默认」决定每个新对话带哪些技能；侧边栏小窗和对话里的 skill_select / skill_query 管理单个对话的增减。注入由本插件的影子目录接管——AI 看到的技能目录由这里生成（含 smc-skill-index 索引行），未注入的技能不能加载，/技能名 手势不受影响。容器目录（只有 DESCRIPTION.md）同样可注入，正文即该组说明。',
-  guideMcpH: 'MCP 服务器',
-  guideConnectH: '真实连接',
-  guideConnectP: '激活的服务器经 @deepseek-ai/dsh-mcp-client 真正连接，工具注册为 mcp__<server>__<tool>——不是只写了一份配置。连接失败会在那一行显示原因。',
-  guideArchiveH: '激活 / 归档',
-  guideArchiveP: '归档 = 把定义移到 mcp-archive.json：不连接、不公告，但完整保留；点「激活」随时移回 mcp.json 并重新连接。编辑一条已归档的服务器再保存，等同于激活它。',
-  guideCliH: '本地 CLI 工具',
-  guideDiscoverH: '发现与体检',
-  guideDiscoverP: '自动发现 skill 内嵌的 CLI（scripts/run-cli）与登记的系统 CLI（gh / git 等），探测是否安装、版本、是否需更新、API-Key 状态，并列出子命令。',
-  guideAnnounceH: '公告 / 隐藏',
-  guideAnnounceP: '开关只决定「是否把这个 CLI 写进给 AI 的公告」——CLI 由系统安装，插件无法启停它。随 skills 安装的 CLI（标「技能 CLI」）建议保持隐藏：它们主要供所属 skill 自己调用，公告出去只会撑大系统提示。',
+  // Guide copy. One rule: a reader comes here to find out what a control will
+  // do, so each topic leads with that and stops. How the plugin achieves it
+  // (junction, shadow catalog, module loader) is not a reader's question, and
+  // the old copy spent most of its length on exactly that.
+  guideIntro: '三类工具各有一页可操作。下面说明每类工具上各个开关会做什么；页面最下方是卸载前的准备步骤。',
+  guideSkillsH: '技能',
+  guideStoreH: '启用与不启用',
+  guideStoreP: '技能行上的开关决定 AI 能不能看到它。',
+  guideStoreA: '打开：AI 立刻能用',
+  guideStoreB: '关闭：AI 完全看不到，文件原样留着',
+  guideStoreC: '两种情况都不改写 SKILL.md',
+  guideEnableH: '迁移入库',
+  guideEnableP: '把散落在技能目录里的技能收进统一储存库，正本只有一份。随时可以在下方「卸载准备」里撤销。',
+  guideSessionH: '会话默认',
+  guideSessionP: '决定每个新对话一开始带哪些技能。单个对话的增减在左栏「会话技能」小窗里，或者让 AI 自己在对话中调整。',
+  guideSessionA: '没勾的技能，AI 在对话里加载不了',
+  guideSessionB: '「/技能名」手势不受影响',
+  guideMcpH: 'MCP 服务',
+  guideConnectH: '开与关',
+  guideConnectP: '开关直接连上或断开服务器，工具以 mcp__<服务器>__<工具> 的名字交给 AI。连接失败时，那一行会显示原因。',
+  guideArchiveH: '删除',
+  guideArchiveP: '删除的是这份定义，服务器上的程序不受影响。',
+  guideCliH: 'CLI 工具',
+  guideDiscoverH: '公告与隐藏',
+  guideDiscoverP: 'CLI 由系统安装，这里启停不了它。开关只决定要不要把它写进给 AI 的说明里。',
+  guideDiscoverA: '随技能装来的 CLI 建议保持隐藏——它们主要供所属技能自己调用',
+  guideDiscoverB: '「探测」可以看它是否安装、版本、是否该更新',
   guideDataH: '数据放在哪里',
-  guideDataP: '插件的全部数据都在统一储存库（默认 ~/.dsh/S-M-C，可用 DSH_STORE_ROOT 改位）：skills/ 放技能正本、mcp.json 放激活的服务器、mcp-archive.json 放归档的、cli.json 放 CLI 登记表。密码与环境变量为明文，文件权限 0600 需自行保证。',
+  guideDataP: '全部数据都在一个目录里，卸载插件不会动它。',
+  guideDataA: '技能正本、MCP 定义、CLI 登记表都在其中',
+  guideDataB: '密码与环境变量是明文，文件权限需要自己保证',
   sourceSystem: '系统 CLI',
   cliVirtualTitle: '关于本列表',
   cliVirtualHint: '这里自动发现技能自带的 CLI（scripts/run-cli），也可在下方登记系统命令；每一行都可删除或设为「隐藏」。本行只是说明，可随时删除。',
@@ -352,7 +370,7 @@ export const zh: Record<SkillsMcpKey, string> = {
   announceOnState: '已开启',
   announceOffState: '已关闭',
   announceOnNote: '开启后，插件会在每个智能体的系统提示中声明自身能力（技能 / MCP / CLI 管理）。',
-  announceOffNote: '关闭后，则完全不向 AI 暴露本插件的存在与能力。',
+  announceOffNote: '开启后，插件会在每个智能体的系统提示里说明自己管着哪些技能、MCP 和 CLI；关闭后 AI 完全不知道有这个插件。',
   persistA: '设置持久化在',
   persistB: '文件里，位于',
   persistC: '；切换即时生效，无需重启。',
@@ -538,26 +556,33 @@ export const en: Record<SkillsMcpKey, string> = {
   panelCli: 'Local CLI tools',
   panelUninstall: 'Uninstall preparation',
   panelGuide: 'Guide',
-  guideIntro: 'The plugin gathers the agent’s three tool families (skills, MCP servers, local CLI tools) into one settings page, and skills gain a per-conversation injection layer. Below is how each of them works; the last section covers uninstalling.',
+  guideIntro: 'Each of the three tool families has a page of its own. Below is what every switch on those pages does; the bottom of this page is the preparation for uninstalling.',
   guideSkillsH: 'Skills',
-  guideStoreH: 'The store and its links',
-  guideStoreP: 'The canonical copy of every user-level skill lives under skills/ in the store; what each skills directory shows is a junction pointing at it. You never manage the links — the UI only offers enable / disable.',
-  guideEnableH: 'Enable / disable',
-  guideEnableP: 'Enabling injects a junction into the matching skills directory and the AI can use the skill right away; disabling removes it and the AI sees nothing. Neither rewrites SKILL.md. Project-level skills stay in place and still switch through their frontmatter.',
-  guideSessionH: 'Per-conversation skill injection',
-  guideSessionP: 'On top of "enable" sits a second layer — injection: the "session default" decides what every new conversation starts with, while the sidebar panel and the in-conversation skill_select / skill_query tools adjust a single conversation. Injection is served by this plugin\'s shadow catalog: the skill catalog the AI sees is generated here (including the smc-skill-index line), non-injected skills cannot be loaded, and the /skill-name gesture is unaffected. Container directories (DESCRIPTION.md only) inject too — their body is the group description.',
+  guideStoreH: 'Enable and disable',
+  guideStoreP: 'The switch on a skill row decides whether the AI can see it.',
+  guideStoreA: 'On: the AI can use it right away',
+  guideStoreB: 'Off: the AI sees nothing; the files stay exactly as they are',
+  guideStoreC: 'Neither one rewrites SKILL.md',
+  guideEnableH: 'Move to store',
+  guideEnableP: 'Brings skills scattered across the skill directories into one store, so there is a single canonical copy. Undo it any time under Uninstall preparation below.',
+  guideSessionH: 'Session default',
+  guideSessionP: 'Decides which skills every new conversation starts with. For one conversation, add or remove in the sidebar\'s Conversation skills window, or let the AI adjust them itself.',
+  guideSessionA: 'A skill that is not ticked cannot be loaded in a conversation',
+  guideSessionB: 'The /skill-name gesture is unaffected',
   guideMcpH: 'MCP servers',
-  guideConnectH: 'Real connections',
-  guideConnectP: 'Enabled servers are really connected through @deepseek-ai/dsh-mcp-client and register their tools as mcp__<server>__<tool> — not merely a config entry. A failed connection shows its reason on the row.',
-  guideArchiveH: 'Enable / archive',
-  guideArchiveP: 'Archiving moves a definition to mcp-archive.json: not connected, not announced, but kept whole; “enable” moves it back to mcp.json and reconnects it. Editing an archived server and saving has the same effect as enabling it.',
-  guideCliH: 'Local CLI tools',
-  guideDiscoverH: 'Discovery and health check',
-  guideDiscoverP: 'Finds the CLIs a skill embeds (scripts/run-cli) plus registered system CLIs (gh, git …), probing whether each is installed, its version, whether an update is due, its API-key state, and its subcommands.',
-  guideAnnounceH: 'Announce / hide',
-  guideAnnounceP: 'The switch only decides whether the CLI is written into the agent announcement — the plugin cannot start or stop a CLI the system installs. Skill-provided CLIs (labelled “Skill CLI”) are best left hidden: their own skill calls them, and announcing them only pads the system prompt.',
+  guideConnectH: 'On and off',
+  guideConnectP: 'The switch connects or disconnects the server for real, and hands its tools to the AI as mcp__<server>__<tool>. A failed connection shows its reason on that row.',
+  guideArchiveH: 'Delete',
+  guideArchiveP: 'Deletes the definition only; the program on the server is untouched.',
+  guideCliH: 'CLI tools',
+  guideDiscoverH: 'Announce and hide',
+  guideDiscoverP: 'The system installs a CLI, so it cannot be started or stopped here. The switch only decides whether to write it into what the AI is told.',
+  guideDiscoverA: 'CLIs that came with a skill are best left hidden — their own skill calls them',
+  guideDiscoverB: 'Probe shows whether it is installed, its version, and whether it needs an update',
   guideDataH: 'Where the data lives',
-  guideDataP: 'Everything this plugin stores lives in one place — by default ~/.dsh/S-M-C (relocate with DSH_STORE_ROOT): skills/ holds the canonical skill copies, mcp.json the enabled servers, mcp-archive.json the archived ones, cli.json the CLI registry. Secrets and env vars are plain text; file permissions (0600) are up to you.',
+  guideDataP: 'Everything lives in one directory, and uninstalling the plugin does not touch it.',
+  guideDataA: 'Canonical skill copies, MCP definitions and the CLI registry are all in it',
+  guideDataB: 'Secrets and env vars are plain text; file permissions are up to you',
   sourceSystem: 'System CLI',
   cliVirtualTitle: 'About this list',
   cliVirtualHint: 'Skill-wrapped CLIs (scripts/run-cli) are discovered automatically; register system commands below. Every row can be deleted or set to hidden — this row is just the note, delete it whenever you like.',
@@ -598,7 +623,7 @@ export const en: Record<SkillsMcpKey, string> = {
   announceOnState: 'On',
   announceOffState: 'Off',
   announceOnNote: 'When on, the plugin declares what it can do (skills / MCP / CLI) in every agent system prompt.',
-  announceOffNote: 'When off, the plugin is completely invisible to the AI — neither its presence nor its capabilities.',
+  announceOffNote: 'When on, the plugin tells every agent which skills, MCP servers and CLIs it manages; when off, the AI has no idea the plugin exists.',
   persistA: 'Settings persist in',
   persistB: ', located at',
   persistC: '; switching takes effect immediately, no restart needed.',
