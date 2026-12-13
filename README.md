@@ -15,7 +15,7 @@
   <a href="https://www.npmjs.com/package/dsh-s-m-c-center"><img alt="npm" src="https://img.shields.io/npm/v/dsh-s-m-c-center?style=flat-square&amp;label=npm&amp;color=cb3837&amp;labelColor=555" /></a>
   <a href="https://www.npmjs.com/package/dsh-s-m-c-center"><img alt="total downloads" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.npmjs.org%2Fdownloads%2Fpoint%2F2026-08-26%3A2030-01-01%2Fdsh-s-m-c-center&amp;query=%24.downloads&amp;label=total%20downloads&amp;style=flat-square&amp;color=2ea44f&amp;labelColor=555" /></a>
   <a href="./LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&amp;labelColor=555" /></a>
-  <a href="./package.json"><img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.1.2--alpha.2-4d6bfe?style=flat-square&amp;labelColor=555" /></a>
+  <a href="./package.json"><img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--alpha.1-4d6bfe?style=flat-square&amp;labelColor=555" /></a>
   <a href="./package.json"><img alt="node" src="https://img.shields.io/node/v/dsh-s-m-c-center?style=flat-square&amp;labelColor=555" /></a>
   <br /><br />
   <a href="#-what-it-is">What it is</a> · <a href="#-screenshots">Screenshots</a> · <a href="#-features">Features</a> · <a href="#-two-channels-linking-vs-injection">Two channels</a> · <a href="#-two-tools-for-the-agent">Agent tools</a> · <a href="#-architecture">Architecture</a> · <a href="#-install">Install</a> · <a href="#-configuration">Configuration</a> · <a href="#-permissions-and-dependency-disclosure">Permissions</a> · <a href="#-development">Development</a> · <a href="#-license">License</a>
@@ -149,7 +149,7 @@ The guide tab can also switch on **announce to agent**, which describes the plug
 ## 🚀 Install
 
 > **Requirements**: DeepSeek Harness **`>= 0.3.0-alpha.1`** (all `@deepseek-ai/*` packages release together); Node `^22.19.0 || >=24`.
-> Status: **host half and build verified on `0.3.0-alpha.1`** — type-check, `pnpm build`, the plugin's agent tools, its routes and its skill loading, plus a live mount in an isolated profile. The **client half is unchanged since `0.2.9` (byte-identical `lib/client.js`)** and was verified there; this release carries no client-side change. Earlier releases were verified end-to-end on `0.2.1-alpha.1`, `0.2.0-rc.1`, `0.1.7-rc.2`, `0.1.6-alpha.1/2` and `0.1.5-rc.2`.
+> Status: **both halves verified on `0.3.0-alpha.1`** — type-check, `pnpm build`, the plugin's agent tools, its routes and its skill loading, plus a live mount in an isolated profile. This release includes a client-side rebuild, exercised in that profile. Earlier releases were verified end-to-end on `0.2.1-alpha.1`, `0.2.0-rc.1`, `0.1.7-rc.2`, `0.1.6-alpha.1/2` and `0.1.5-rc.2`.
 > **The desktop build is supported too** — the plugin only uses dsh's host/client plugin interfaces and does not depend on the CLI form factor; verified working on the desktop build.
 
 > **Install it as a normal package — never as a junction.** A junction breaks resolution of dependencies (`schemastery` / `react` and friends) and makes the package name disagree with `cordis.patch.yml`; either one stops DSH from starting.
@@ -163,7 +163,7 @@ dsh plugin --profile web add dsh-s-m-c-center
 dsh plugin --profile web add <absolute path to this folder>
 
 # Or from a packed tarball
-dsh plugin --profile web add <path>/dsh-s-m-c-center-0.2.9.tgz
+dsh plugin --profile web add <path>/dsh-s-m-c-center-0.3.0.tgz
 
 # Or the one-shot scripts
 bash scripts/install.sh                                        # macOS / Linux / Git Bash

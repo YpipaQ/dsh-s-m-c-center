@@ -88,7 +88,7 @@ export interface CatalogHistory {
  * This is the half the first implementation missed: `decision.messages` only
  * covers the current step, so "already published?" asked against it is
  * always no — every turn re-appended a first-publication frame and none was
- * ever marked as a replacement (BUG-A3). dsh's own catalog walks
+ * ever marked as a replacement. dsh's own catalog walks
  * `session.eventAt` for the same reason; this is that walk, filtered to our
  * private kind.
  */

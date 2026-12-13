@@ -15,7 +15,7 @@
   <a href="https://www.npmjs.com/package/dsh-s-m-c-center"><img alt="npm" src="https://img.shields.io/npm/v/dsh-s-m-c-center?style=flat-square&amp;label=npm&amp;color=cb3837&amp;labelColor=555" /></a>
   <a href="https://www.npmjs.com/package/dsh-s-m-c-center"><img alt="总下载量" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.npmjs.org%2Fdownloads%2Fpoint%2F2026-08-26%3A2030-01-01%2Fdsh-s-m-c-center&amp;query=%24.downloads&amp;label=%E6%80%BB%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;style=flat-square&amp;color=2ea44f&amp;labelColor=555" /></a>
   <a href="./LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square&amp;labelColor=555" /></a>
-  <a href="./package.json"><img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.1.2--alpha.2-4d6bfe?style=flat-square&amp;labelColor=555" /></a>
+  <a href="./package.json"><img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--alpha.1-4d6bfe?style=flat-square&amp;labelColor=555" /></a>
   <a href="./package.json"><img alt="node" src="https://img.shields.io/node/v/dsh-s-m-c-center?style=flat-square&amp;labelColor=555" /></a>
   <br /><br />
   <a href="#-它是什么">它是什么</a> · <a href="#-界面一览">界面一览</a> · <a href="#-功能亮点">功能亮点</a> · <a href="#-两条通道联接-vs-注入">两条通道</a> · <a href="#-交给-agent-的两个工具">Agent 工具</a> · <a href="#-架构">架构</a> · <a href="#-安装">安装</a> · <a href="#-配置">配置</a> · <a href="#-权限与依赖声明">权限声明</a> · <a href="#-开发">开发</a> · <a href="#-许可">许可</a>
@@ -149,7 +149,7 @@
 ## 🚀 安装
 
 > **环境要求**：DeepSeek Harness **`>= 0.3.0-alpha.1`**（`@deepseek-ai/*` 统一发版）；Node `^22.19.0 || >=24`。
-> 现状：**`0.3.0-alpha.1` 上验证了宿主半边与构建**——类型检查、`pnpm build`、插件的 agent 工具、路由与技能加载，并在隔离 profile 里实机挂载。**客户端半边自 `0.2.9` 起未改动（`lib/client.js` 字节相同）**，其验证在 `0.2.9` 完成，本版不含客户端改动。更早版本在 `0.2.1-alpha.1`、`0.2.0-rc.1`、`0.1.7-rc.2`、`0.1.6-alpha.1/2`、`0.1.5-rc.2` 上端到端验证过。
+> 现状：**`0.3.0-alpha.1` 上验证了两个半边**——类型检查、`pnpm build`、插件的 agent 工具、路由与技能加载，并在隔离 profile 里实机挂载。本版包含客户端重做，在该 profile 中实测。更早版本在 `0.2.1-alpha.1`、`0.2.0-rc.1`、`0.1.7-rc.2`、`0.1.6-alpha.1/2`、`0.1.5-rc.2` 上端到端验证过。
 > **也支持桌面版**——插件只走 dsh 的 Host / Client 插件接口，不依赖 CLI 形态，桌面版已实测可用。
 
 > **必须按普通包安装 —— 切勿 junction 链接。** junction 会让依赖（`schemastery` / `react` 等）无法向上解析，并导致包名与 `cordis.patch.yml` 不一致；两者都会让 DSH 启动失败。
@@ -163,7 +163,7 @@ dsh plugin --profile web add dsh-s-m-c-center
 dsh plugin --profile web add <本文件夹绝对路径>
 
 # 或安装打包产物
-dsh plugin --profile web add <path>/dsh-s-m-c-center-0.2.9.tgz
+dsh plugin --profile web add <path>/dsh-s-m-c-center-0.3.0.tgz
 
 # 或使用一键脚本
 bash scripts/install.sh                                        # macOS / Linux / Git Bash

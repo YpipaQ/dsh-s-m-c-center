@@ -5,7 +5,7 @@
 ## What this is
 
 A **self-contained** DeepSeek Harness (DSH) web plugin that adds a first-class **settings page**
-(「Web UI 插件 → 工具管理」) managing the agent's tool families — Skills / MCP / CLI, plus a
+(「Settings → Tool Manager」) managing the agent's tool families — Skills / MCP / CLI, plus a
 guide page that explains how each works and gives the managed data back before the plugin is removed:
 
 | Tab | What it manages | Backing |
