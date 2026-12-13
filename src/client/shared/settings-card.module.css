@@ -49,6 +49,14 @@
 
   --focus: 0 0 0 2px rgba(128, 128, 128, 0.35);
 
+  /* The one place this sheet is not theme-neutral. A switch has to say on/off
+     at a glance, and the neutral gray could not: the checked track was
+     rgba(128,128,128,.45), which reads as "off" on a light shell and as "off"
+     on a dark one. The shell's own accent is the honest answer — the same blue
+     its links and focus rings use — with a mid-blue fallback for shells that
+     expose no accent variable. */
+  --accent: var(--dsw-alias-state-business-primary, #3b6fe0);
+
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);
@@ -328,8 +336,8 @@
 }
 
 .switch input:checked {
-  background: rgba(128, 128, 128, 0.45);
-  border-color: rgba(128, 128, 128, 0.55);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .switch input:checked::after {

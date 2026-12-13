@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { Badge, Button, ConfirmButton, EmptyState, ErrorText, Loading, StateRow, Switch } from '../../shared/ui.tsx'
 import type { CliDetailState, UseCliResult } from './useCli.ts'
+import { format } from '../../shared/format.ts'
 import { cliAnnounceLabel } from '../../shared/constants.ts'
 import type { Translate } from '../../shared/locales.ts'
 import css from '../../shared/settings-card.module.css'
@@ -20,7 +21,10 @@ export function CliPanel({ cli, t }: CliPanelProps) {
     <div className={css.panel}>
       <div className={css.section}>
         <div className={css.inline}>
-          <div className={css.hGrow}>{t('panelCli')}</div>
+          <div className={css.hGrow}>
+            {t('panelCli')}
+            {cli.total > 0 ? <span className={css.count}>{format(t('listCount'), { n: cli.total })}</span> : null}
+          </div>
           <input
             className={css.inputGrow}
             placeholder={t('phSearchCli')}
@@ -44,7 +48,10 @@ export function CliPanel({ cli, t }: CliPanelProps) {
                     <div className={css.row}>
                       <div className={css.main} style={{ cursor: 'pointer' }} onClick={() => { cli.view(entry.name) }}>
                         <div className={css.name}>
-                          <span className={css.nameText}>{isVirtual ? t('cliVirtualTitle') : entry.name}{entry.enabled || isVirtual ? '' : t('suffixHidden')}</span>
+                          {/* No "（已隐藏）" suffix: the switch beside the row
+                              already shows that, and the suffix repeated it in
+                              the one place a reader looks first. */}
+                          <span className={css.nameText}>{isVirtual ? t('cliVirtualTitle') : entry.name}</span>
                           {isVirtual ? null : <span className={css.status}>{entry.exists ? t('stInstalled') : t('stNotFound')}</span>}
                         </div>
                         <div className={css.desc}>
@@ -63,12 +70,16 @@ export function CliPanel({ cli, t }: CliPanelProps) {
                         />
                       )}
                       {isVirtual ? null : <Button onClick={() => { cli.view(entry.name) }}>{isOpen ? t('collapse') : t('probe')}</Button>}
+                      {/* "Remove from the list", not "delete": the executable
+                          stays on the system, and calling it delete made a
+                          bookkeeping action read as if it would uninstall the
+                          tool. */}
                       {isRegistry
                         ? (
                           <ConfirmButton
                             variant="danger"
-                            label={t('delete')}
-                            confirmLabel={t('confirmDelete')}
+                            label={t('btnUntrackCli')}
+                            confirmLabel={t('confirmUntrackCli')}
                             onConfirm={() => { cli.remove(entry) }}
                           />
                         )

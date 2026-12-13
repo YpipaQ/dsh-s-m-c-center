@@ -9,9 +9,10 @@
  * test both live in the hook, so this file stays declarative.
  */
 import { useState } from 'react'
-import { Badge, Button, ConfirmButton, EmptyState, ErrorText, Field, Loading, Switch } from '../../shared/ui.tsx'
+import { Button, ConfirmButton, EmptyState, ErrorText, Field, Loading, Switch } from '../../shared/ui.tsx'
 import type { UseMcpResult } from './useMcp.ts'
-import { MCP_STATUS_LABEL, mcpActiveLabel } from '../../shared/constants.ts'
+import { format } from '../../shared/format.ts'
+import { MCP_STATUS_LABEL } from '../../shared/constants.ts'
 import type { Translate } from '../../shared/locales.ts'
 import css from '../../shared/settings-card.module.css'
 
@@ -48,7 +49,10 @@ export function McpPanel({ mcp, t }: McpPanelProps) {
         ? (
           <div className={css.section}>
             <div className={css.inline}>
-              <div className={css.hGrow}>{t('panelMcp')}</div>
+              <div className={css.hGrow}>
+                {t('panelMcp')}
+                {mcp.total > 0 ? <span className={css.count}>{format(t('listCount'), { n: mcp.total })}</span> : null}
+              </div>
               <input
                 className={css.inputGrow}
                 placeholder={t('phSearchServer')}
@@ -72,18 +76,28 @@ export function McpPanel({ mcp, t }: McpPanelProps) {
                         <div className={css.main}>
                           <div className={css.name}>
                             <span className={css.nameText}>{s.name}{s.archived ? t('suffixArchived') : ''}</span>
-                            <span className={css.status}>{s.archived ? t('stNotConnected') : (statusKey ? t(statusKey) : s.status)}</span>
-                            {s.archived ? <Badge>{t('badgeArchive')}</Badge> : <Badge>{t('badgeActive')}</Badge>}
+                            {/* One state, one place. The row used to say it three
+                                times — a runtime word, a badge, and the switch's
+                                own label — so a reader had to reconcile three
+                                signals that disagreed in tone. The runtime word
+                                stays because it is the only one that is not
+                                derivable from the switch. */}
+                            <span className={css.status}>
+                              {s.archived ? t('stNotConnected') : (statusKey ? t(statusKey) : s.status)}
+                            </span>
                           </div>
                           <div className={css.desc}>
                             {s.transport}{s.transport === 'stdio' ? ' · ' + (s.command || '') : ' · ' + (s.url || '')}
                           </div>
                           {s.error ? <ErrorText>{s.error}</ErrorText> : null}
                         </div>
+                        {/* No label: the switch is the label. A word beside it
+                            either repeated the badge ("已启用") or named an
+                            action the switch already performs. */}
                         <Switch
                           checked={s.enabled}
                           onChange={() => { mcp.toggle(s) }}
-                          label={t(mcpActiveLabel(s.enabled))}
+                          label={s.archived ? t('badgeArchive') : ''}
                         />
                         <ConfirmButton
                           variant="danger"

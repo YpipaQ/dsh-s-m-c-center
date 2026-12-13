@@ -145,6 +145,8 @@ export type SkillsMcpKey =
   | 'btnMigrate'
   | 'btnUnregister'
   | 'btnVerify'
+  | 'btnUntrackCli'
+  | 'confirmUntrackCli'
   | 'btnDeleteLink'
   // grouping
   | 'levelProject'
@@ -391,8 +393,8 @@ export const zh: Record<SkillsMcpKey, string> = {
   cliSkillSource: '技能 CLI',
   mcpTabManage: '管理',
   mcpTabCreate: '新建',
-  activate: '激活',
-  archive: '归档',
+  activate: '启用中',
+  archive: '已归档',
   btnLink: '联接',
   btnUnlink: '断开',
   tipLink: '在技能目录里建立联接，AI 立刻能看到它',
@@ -400,6 +402,8 @@ export const zh: Record<SkillsMcpKey, string> = {
   btnMigrate: '迁移入库',
   btnUnregister: '取消登记',
   btnVerify: '验证',
+  btnUntrackCli: '移除登记',
+  confirmUntrackCli: '确认移除',
   btnDeleteLink: '删除联接',
 
   levelProject: '项目级',
@@ -642,8 +646,8 @@ export const en: Record<SkillsMcpKey, string> = {
   cliSkillSource: 'Skill CLI',
   mcpTabManage: 'Manage',
   mcpTabCreate: 'Create',
-  activate: 'Enable',
-  archive: 'Archive',
+  activate: 'On',
+  archive: 'Archived',
   btnLink: 'Link',
   btnUnlink: 'Disconnect',
   tipLink: 'Create the link in the skills directory so the agent sees it at once',
@@ -651,6 +655,8 @@ export const en: Record<SkillsMcpKey, string> = {
   btnMigrate: 'Move to store',
   btnUnregister: 'Unregister',
   btnVerify: 'Verify',
+  btnUntrackCli: 'Remove from list',
+  confirmUntrackCli: 'Confirm removal',
   btnDeleteLink: 'Delete link',
 
   levelProject: 'Project',

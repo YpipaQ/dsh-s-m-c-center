@@ -69,21 +69,3 @@ export const CLI_ANNOUNCE: { on: SkillsMcpKey; off: SkillsMcpKey } = {
 export function cliAnnounceLabel(advertised: boolean): SkillsMcpKey {
   return advertised ? CLI_ANNOUNCE.on : CLI_ANNOUNCE.off
 }
-
-/**
- * The two states of an MCP server's availability switch.
- *
- * Same vocabulary as {@link CLI_ANNOUNCE}: 激活 means the definition lives in
- * ~/.dsh/S-M-C/mcp.json and is really connected; 归档 means it was moved to
- * ~/.dsh/S-M-C/mcp-archive.json, so it is never connected and never announced.
- * The definition itself is preserved either way — archiving is not deleting.
- */
-export const MCP_ACTIVE: { active: SkillsMcpKey; archived: SkillsMcpKey } = {
-  active: 'activate',
-  archived: 'archive',
-}
-
-/** Locale key for an MCP row's switch; a non-active row reads 归档. */
-export function mcpActiveLabel(enabled: boolean): SkillsMcpKey {
-  return enabled ? MCP_ACTIVE.active : MCP_ACTIVE.archived
-}
